@@ -452,9 +452,9 @@ RUN pip install --upgrade pip && \
   python -c 'from stardist.models import StarDist2D; [StarDist2D.from_pretrained(m) for m in ["2D_versatile_fluo", "2D_paper_dsb2018"]]'
 
 LABEL org.opencontainers.image.description="Companion container for running component methods_proteomics_segmentation stardist_segmentation"
-LABEL org.opencontainers.image.created="2026-12-08T16:30:58Z"
+LABEL org.opencontainers.image.created="2026-12-08T17:27:00Z"
 LABEL org.opencontainers.image.source="https://github.com/stardist/stardist"
-LABEL org.opencontainers.image.revision="8901cda7daedb16038109c4aa75ba17c29fcdc91"
+LABEL org.opencontainers.image.revision="4c0495e3710dd8685a9e52a2919a0e706dce2184"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
@@ -637,10 +637,40 @@ function ViashHelp {
   echo "        boundary channel (Cellpose, Cellpose-SAM); nuclear-only methods ignore"
   echo "        it."
   echo ""
+  echo "    --pixel_size_um"
+  echo "        type: double"
+  echo "        Physical size of one pixel of the input image, in µm. Lets methods take"
+  echo "        physical sizes (\`*_um\` arguments) instead of pixel counts, so that one"
+  echo "        parameter value means the same on datasets imaged at different"
+  echo "        resolutions. Without it, methods use their pixel defaults, except"
+  echo "        \`--expansion_um\`, which has no pixel equivalent and fails instead."
+  echo "        Methods without physical-size parameters ignore it."
+  echo ""
+  echo "    --expansion_um"
+  echo "        type: double"
+  echo "        default: 0.0"
+  echo "        Grow every nucleus by this distance, in µm, without merging neighbours"
+  echo "        (\`skimage.segmentation.expand_labels\`), and report the grown masks as"
+  echo "        the cells. The unexpanded nuclei go to \`--output_nucleus_labels\`. Needs"
+  echo "        \`--pixel_size_um\`, and only applies to methods that segment nuclei: a"
+  echo "        method that already returns whole cells refuses it. 0 leaves the masks"
+  echo "        unchanged."
+  echo ""
   echo "    --output_labels"
   echo "        type: file, required parameter, output, file must exist"
   echo "        example: segmentation_labels.npy"
   echo "        Output segmentation label image as a numpy array."
+  echo ""
+  echo "    --output_nucleus_labels"
+  echo "        type: file, output, file must exist"
+  echo "        example: segmentation_nucleus_labels.npy"
+  echo "        Nucleus label image, int32 like \`--output_labels\`, with each nucleus"
+  echo "        carrying the id of its cell in \`--output_labels\` and 0 elsewhere."
+  echo "        Only methods that know where the nuclei are fill it: nuclear-only"
+  echo "        methods, with or without \`--expansion_um\`, and methods that segment"
+  echo "        nuclei on their way to whole cells. Methods that return whole cells"
+  echo "        without a nuclear mask write it all zero, since a requested output must"
+  echo "        exist; \`has_nucleus_labels\` in the metadata JSON tells the two apart."
   echo ""
   echo "    --output_metadata"
   echo "        type: file, output, file must exist"
@@ -819,6 +849,28 @@ while [[ $# -gt 0 ]]; do
             VIASH_PAR_MEMBRANE_MARKERS=$(ViashRemoveFlags "$1")
             shift 1
             ;;
+        --pixel_size_um)
+            [ -n "$VIASH_PAR_PIXEL_SIZE_UM" ] && ViashError Bad arguments for option \'--pixel_size_um\': \'$VIASH_PAR_PIXEL_SIZE_UM\' \& \'$2\' - you should provide exactly one argument for this option. && exit 1
+            VIASH_PAR_PIXEL_SIZE_UM="$2"
+            [ $# -lt 2 ] && ViashError Not enough arguments passed to --pixel_size_um. Use "--help" to get more information on the parameters. && exit 1
+            shift 2
+            ;;
+        --pixel_size_um=*)
+            [ -n "$VIASH_PAR_PIXEL_SIZE_UM" ] && ViashError Bad arguments for option \'--pixel_size_um=*\': \'$VIASH_PAR_PIXEL_SIZE_UM\' \& \'$2\' - you should provide exactly one argument for this option. && exit 1
+            VIASH_PAR_PIXEL_SIZE_UM=$(ViashRemoveFlags "$1")
+            shift 1
+            ;;
+        --expansion_um)
+            [ -n "$VIASH_PAR_EXPANSION_UM" ] && ViashError Bad arguments for option \'--expansion_um\': \'$VIASH_PAR_EXPANSION_UM\' \& \'$2\' - you should provide exactly one argument for this option. && exit 1
+            VIASH_PAR_EXPANSION_UM="$2"
+            [ $# -lt 2 ] && ViashError Not enough arguments passed to --expansion_um. Use "--help" to get more information on the parameters. && exit 1
+            shift 2
+            ;;
+        --expansion_um=*)
+            [ -n "$VIASH_PAR_EXPANSION_UM" ] && ViashError Bad arguments for option \'--expansion_um=*\': \'$VIASH_PAR_EXPANSION_UM\' \& \'$2\' - you should provide exactly one argument for this option. && exit 1
+            VIASH_PAR_EXPANSION_UM=$(ViashRemoveFlags "$1")
+            shift 1
+            ;;
         --output_labels)
             [ -n "$VIASH_PAR_OUTPUT_LABELS" ] && ViashError Bad arguments for option \'--output_labels\': \'$VIASH_PAR_OUTPUT_LABELS\' \& \'$2\' - you should provide exactly one argument for this option. && exit 1
             VIASH_PAR_OUTPUT_LABELS="$2"
@@ -828,6 +880,17 @@ while [[ $# -gt 0 ]]; do
         --output_labels=*)
             [ -n "$VIASH_PAR_OUTPUT_LABELS" ] && ViashError Bad arguments for option \'--output_labels=*\': \'$VIASH_PAR_OUTPUT_LABELS\' \& \'$2\' - you should provide exactly one argument for this option. && exit 1
             VIASH_PAR_OUTPUT_LABELS=$(ViashRemoveFlags "$1")
+            shift 1
+            ;;
+        --output_nucleus_labels)
+            [ -n "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS" ] && ViashError Bad arguments for option \'--output_nucleus_labels\': \'$VIASH_PAR_OUTPUT_NUCLEUS_LABELS\' \& \'$2\' - you should provide exactly one argument for this option. && exit 1
+            VIASH_PAR_OUTPUT_NUCLEUS_LABELS="$2"
+            [ $# -lt 2 ] && ViashError Not enough arguments passed to --output_nucleus_labels. Use "--help" to get more information on the parameters. && exit 1
+            shift 2
+            ;;
+        --output_nucleus_labels=*)
+            [ -n "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS" ] && ViashError Bad arguments for option \'--output_nucleus_labels=*\': \'$VIASH_PAR_OUTPUT_NUCLEUS_LABELS\' \& \'$2\' - you should provide exactly one argument for this option. && exit 1
+            VIASH_PAR_OUTPUT_NUCLEUS_LABELS=$(ViashRemoveFlags "$1")
             shift 1
             ;;
         --output_metadata)
@@ -1101,6 +1164,9 @@ fi
 if [ -z ${VIASH_PAR_NUCLEI_CHANNEL+x} ]; then
   VIASH_PAR_NUCLEI_CHANNEL="0"
 fi
+if [ -z ${VIASH_PAR_EXPANSION_UM+x} ]; then
+  VIASH_PAR_EXPANSION_UM="0.0"
+fi
 if [ -z ${VIASH_PAR_MODEL+x} ]; then
   VIASH_PAR_MODEL="2D_versatile_fluo"
 fi
@@ -1123,6 +1189,18 @@ fi
 if [[ -n "$VIASH_PAR_NUCLEI_CHANNEL" ]]; then
   if ! [[ "$VIASH_PAR_NUCLEI_CHANNEL" =~ ^[-+]?[0-9]+$ ]]; then
     ViashError '--nuclei_channel' has to be an integer. Use "--help" to get more information on the parameters.
+    exit 1
+  fi
+fi
+if [[ -n "$VIASH_PAR_PIXEL_SIZE_UM" ]]; then
+  if ! [[ "$VIASH_PAR_PIXEL_SIZE_UM" =~ ^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$ ]]; then
+    ViashError '--pixel_size_um' has to be a double. Use "--help" to get more information on the parameters.
+    exit 1
+  fi
+fi
+if [[ -n "$VIASH_PAR_EXPANSION_UM" ]]; then
+  if ! [[ "$VIASH_PAR_EXPANSION_UM" =~ ^[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?$ ]]; then
+    ViashError '--expansion_um' has to be a double. Use "--help" to get more information on the parameters.
     exit 1
   fi
 fi
@@ -1227,6 +1305,9 @@ fi
 if [ ! -z "$VIASH_PAR_OUTPUT_LABELS" ] && [ ! -d "$(dirname "$VIASH_PAR_OUTPUT_LABELS")" ]; then
   mkdir -p "$(dirname "$VIASH_PAR_OUTPUT_LABELS")"
 fi
+if [ ! -z "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS" ] && [ ! -d "$(dirname "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS")" ]; then
+  mkdir -p "$(dirname "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS")"
+fi
 if [ ! -z "$VIASH_PAR_OUTPUT_METADATA" ] && [ ! -d "$(dirname "$VIASH_PAR_OUTPUT_METADATA")" ]; then
   mkdir -p "$(dirname "$VIASH_PAR_OUTPUT_METADATA")"
 fi
@@ -1259,6 +1340,11 @@ if [ ! -z "$VIASH_PAR_OUTPUT_LABELS" ]; then
   VIASH_DIRECTORY_MOUNTS+=( "$(ViashDockerAutodetectMountArg "$VIASH_PAR_OUTPUT_LABELS")" )
   VIASH_PAR_OUTPUT_LABELS=$(ViashDockerAutodetectMount "$VIASH_PAR_OUTPUT_LABELS")
   VIASH_CHOWN_VARS+=( "$VIASH_PAR_OUTPUT_LABELS" )
+fi
+if [ ! -z "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS" ]; then
+  VIASH_DIRECTORY_MOUNTS+=( "$(ViashDockerAutodetectMountArg "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS")" )
+  VIASH_PAR_OUTPUT_NUCLEUS_LABELS=$(ViashDockerAutodetectMount "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS")
+  VIASH_CHOWN_VARS+=( "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS" )
 fi
 if [ ! -z "$VIASH_PAR_OUTPUT_METADATA" ]; then
   VIASH_DIRECTORY_MOUNTS+=( "$(ViashDockerAutodetectMountArg "$VIASH_PAR_OUTPUT_METADATA")" )
@@ -1425,6 +1511,8 @@ def run(par: dict):
     write_outputs(
         par, labels, "stardist_segmentation",
         {"model": par.get("model") or "2D_versatile_fluo", **used}, channel_info,
+        # StarDist segments nuclei, so the labels are also the nucleus mask.
+        nuclei=labels,
     )
 
 
@@ -1439,7 +1527,10 @@ par = {
   'nuclei_channel': $( if [ ! -z ${VIASH_PAR_NUCLEI_CHANNEL+x} ]; then echo "int(r'${VIASH_PAR_NUCLEI_CHANNEL//\'/\'\"\'\"r\'}')"; else echo None; fi ),
   'nuclear_markers': $( if [ ! -z ${VIASH_PAR_NUCLEAR_MARKERS+x} ]; then echo "r'${VIASH_PAR_NUCLEAR_MARKERS//\'/\'\"\'\"r\'}'"; else echo None; fi ),
   'membrane_markers': $( if [ ! -z ${VIASH_PAR_MEMBRANE_MARKERS+x} ]; then echo "r'${VIASH_PAR_MEMBRANE_MARKERS//\'/\'\"\'\"r\'}'"; else echo None; fi ),
+  'pixel_size_um': $( if [ ! -z ${VIASH_PAR_PIXEL_SIZE_UM+x} ]; then echo "float(r'${VIASH_PAR_PIXEL_SIZE_UM//\'/\'\"\'\"r\'}')"; else echo None; fi ),
+  'expansion_um': $( if [ ! -z ${VIASH_PAR_EXPANSION_UM+x} ]; then echo "float(r'${VIASH_PAR_EXPANSION_UM//\'/\'\"\'\"r\'}')"; else echo None; fi ),
   'output_labels': $( if [ ! -z ${VIASH_PAR_OUTPUT_LABELS+x} ]; then echo "r'${VIASH_PAR_OUTPUT_LABELS//\'/\'\"\'\"r\'}'"; else echo None; fi ),
+  'output_nucleus_labels': $( if [ ! -z ${VIASH_PAR_OUTPUT_NUCLEUS_LABELS+x} ]; then echo "r'${VIASH_PAR_OUTPUT_NUCLEUS_LABELS//\'/\'\"\'\"r\'}'"; else echo None; fi ),
   'output_metadata': $( if [ ! -z ${VIASH_PAR_OUTPUT_METADATA+x} ]; then echo "r'${VIASH_PAR_OUTPUT_METADATA//\'/\'\"\'\"r\'}'"; else echo None; fi ),
   'model': $( if [ ! -z ${VIASH_PAR_MODEL+x} ]; then echo "r'${VIASH_PAR_MODEL//\'/\'\"\'\"r\'}'"; else echo None; fi ),
   'prob_thresh': $( if [ ! -z ${VIASH_PAR_PROB_THRESH+x} ]; then echo "float(r'${VIASH_PAR_PROB_THRESH//\'/\'\"\'\"r\'}')"; else echo None; fi ),
@@ -1502,6 +1593,9 @@ if [[ "$VIASH_ENGINE_TYPE" == "docker" ]]; then
   if [ ! -z "$VIASH_PAR_OUTPUT_LABELS" ]; then
     VIASH_PAR_OUTPUT_LABELS=$(ViashDockerStripAutomount "$VIASH_PAR_OUTPUT_LABELS")
   fi
+  if [ ! -z "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS" ]; then
+    VIASH_PAR_OUTPUT_NUCLEUS_LABELS=$(ViashDockerStripAutomount "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS")
+  fi
   if [ ! -z "$VIASH_PAR_OUTPUT_METADATA" ]; then
     VIASH_PAR_OUTPUT_METADATA=$(ViashDockerStripAutomount "$VIASH_PAR_OUTPUT_METADATA")
   fi
@@ -1523,6 +1617,10 @@ fi
 # check whether required files exist
 if [ ! -z "$VIASH_PAR_OUTPUT_LABELS" ] && [ ! -e "$VIASH_PAR_OUTPUT_LABELS" ]; then
   ViashError "Output file '$VIASH_PAR_OUTPUT_LABELS' does not exist."
+  exit 1
+fi
+if [ ! -z "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS" ] && [ ! -e "$VIASH_PAR_OUTPUT_NUCLEUS_LABELS" ]; then
+  ViashError "Output file '$VIASH_PAR_OUTPUT_NUCLEUS_LABELS' does not exist."
   exit 1
 fi
 if [ ! -z "$VIASH_PAR_OUTPUT_METADATA" ] && [ ! -e "$VIASH_PAR_OUTPUT_METADATA" ]; then

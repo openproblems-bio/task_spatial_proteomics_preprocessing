@@ -3132,6 +3132,27 @@ meta = [
           "multiple_sep" : ";"
         },
         {
+          "type" : "double",
+          "name" : "--pixel_size_um",
+          "description" : "Physical size of one pixel of the input image, in µm. Lets methods take\nphysical sizes (`*_um` arguments) instead of pixel counts, so that one\nparameter value means the same on datasets imaged at different\nresolutions. Without it, methods use their pixel defaults, except\n`--expansion_um`, which has no pixel equivalent and fails instead.\nMethods without physical-size parameters ignore it.\n",
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "double",
+          "name" : "--expansion_um",
+          "description" : "Grow every nucleus by this distance, in µm, without merging neighbours\n(`skimage.segmentation.expand_labels`), and report the grown masks as\nthe cells. The unexpanded nuclei go to `--output_nucleus_labels`. Needs\n`--pixel_size_um`, and only applies to methods that segment nuclei: a\nmethod that already returns whole cells refuses it. 0 leaves the masks\nunchanged.\n",
+          "default" : [
+            0.0
+          ],
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
           "type" : "file",
           "name" : "--output_labels",
           "description" : "Output segmentation label image as a numpy array.",
@@ -3141,6 +3162,20 @@ meta = [
           "must_exist" : true,
           "create_parent" : true,
           "required" : true,
+          "direction" : "output",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "file",
+          "name" : "--output_nucleus_labels",
+          "description" : "Nucleus label image, int32 like `--output_labels`, with each nucleus\ncarrying the id of its cell in `--output_labels` and 0 elsewhere.\nOnly methods that know where the nuclei are fill it: nuclear-only\nmethods, with or without `--expansion_um`, and methods that segment\nnuclei on their way to whole cells. Methods that return whole cells\nwithout a nuclear mask write it all zero, since a requested output must\nexist; `has_nucleus_labels` in the metadata JSON tells the two apart.\n",
+          "example" : [
+            "segmentation_nucleus_labels.npy"
+          ],
+          "must_exist" : true,
+          "create_parent" : true,
+          "required" : false,
           "direction" : "output",
           "multiple" : false,
           "multiple_sep" : ";"
@@ -3277,7 +3312,7 @@ meta = [
     "type_info" : {
       "label" : "Proteomics segmentation",
       "summary" : "Segment cells from corrected spatial proteomics images",
-      "description" : "Produces a cell label image from corrected multichannel protein images or from reference labels stored in a SpatialData object.\nThe API is intentionally shared by multiple segmentation methods so that benchmark workflows can swap methods while preserving standardized outputs.\n\nOnly the arguments every method understands live here. Method-specific\nhyperparameters are declared in each component's own config.\n\nImage-derived methods choose their input channels in one of two ways.\nIf `--nuclear_markers` (and, for methods that use a cell-boundary channel,\n`--membrane_markers`) are given together with `--input_markers`, the named\nmarkers are looked up in the marker list. When several markers are named,\neach is rescaled to its 1st-99.8th percentile range and the results are\nmax-projected into one channel. Otherwise `--nuclei_channel` selects the\nnuclear channel by index.\n"
+      "description" : "Produces a cell label image from corrected multichannel protein images or from reference labels stored in a SpatialData object.\nThe API is intentionally shared by multiple segmentation methods so that benchmark workflows can swap methods while preserving standardized outputs.\n\nOnly the arguments every method understands live here. Method-specific\nhyperparameters are declared in each component's own config.\n\nImage-derived methods choose their input channels in one of two ways.\nIf `--nuclear_markers` (and, for methods that use a cell-boundary channel,\n`--membrane_markers`) are given together with `--input_markers`, the named\nmarkers are looked up in the marker list. When several markers are named,\neach is rescaled to its 1st-99.8th percentile range and the results are\nmax-projected into one channel. Otherwise `--nuclei_channel` selects the\nnuclear channel by index.\n\n`--pixel_size_um` gives the physical size of a pixel. Methods whose\nparameters have a physical meaning, such as an expected cell diameter,\ntake them in µm and convert them with it. Without it they fall back to\ntheir pixel defaults.\n\nNuclear-only methods can also write their masks to\n`--output_nucleus_labels`, and `--expansion_um` grows those nuclei into\napproximate cells. A nucleus keeps the id of the cell it belongs to.\n"
     }
   },
   "status" : "enabled",
@@ -3364,7 +3399,7 @@ meta = [
     "engine" : "docker|native",
     "output" : "target/nextflow/methods_proteomics_segmentation/watershed_expand_segmentation",
     "viash_version" : "0.9.7",
-    "git_commit" : "8901cda7daedb16038109c4aa75ba17c29fcdc91",
+    "git_commit" : "4c0495e3710dd8685a9e52a2919a0e706dce2184",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3444,15 +3479,13 @@ def innerWorkflowFactory(args) {
   def rawScript = '''set -e
 tempscript=".viash_script.py"
 cat > "$tempscript" << VIASHMAIN
-import json
-
 import numpy as np
 from scipy import ndimage as ndi
 from skimage.filters import gaussian, threshold_otsu
 from skimage.feature import peak_local_max
 from skimage.measure import label
 from skimage.morphology import binary_closing, disk
-from skimage.segmentation import watershed, expand_labels, relabel_sequential
+from skimage.segmentation import expand_labels, watershed
 
 
 def _nuclear_threshold(values: np.ndarray, method: str, quantile: float) -> float:
@@ -3501,8 +3534,6 @@ def run(par: dict):
     hole_area = int(par.get("hole_area", 64))
     seed_min_distance = int(par.get("seed_min_distance", 5))
     expansion_distance = int(par.get("expansion_distance", 5))
-    output_labels = par["output_labels"]
-    output_metadata = par.get("output_metadata")
 
     # Selects the nuclear channel by marker name when --nuclear_markers is set,
     # and by --nuclei_channel otherwise.
@@ -3525,40 +3556,32 @@ def run(par: dict):
     labels = watershed(-distance, markers=markers, mask=mask).astype(np.int32)
     labels = remove_small_objects(labels, min_size=min_area).astype(np.int32)
 
-    if expansion_distance > 0 and labels.max() > 0:
-        labels = expand_labels(labels, distance=expansion_distance).astype(np.int32)
-
     # Dropping small objects from a *label* image leaves holes in the numbering
     # (e.g. max label 7202 for only 6848 surviving objects). Downstream
     # aggregation counts unique labels, so renumber to a gapless 1..n range and
-    # keep max(labels) == n_objects a usable invariant.
-    labels, _, _ = relabel_sequential(labels)
-    labels = labels.astype(np.int32)
+    # keep max(labels) == n_objects a usable invariant. Renumbering before the
+    # expansion keeps each nucleus's id equal to its cell's: expansion only
+    # grows labels, it never drops one.
+    nuclei = finalize_labels(labels)
 
-    np.save(output_labels, labels)
-
-    if output_metadata:
-        n_objects = int(labels.max())
-        with open(output_metadata, "w") as f:
-            json.dump(
-                {
-                    "method": "watershed_expand_segmentation",
-                    "nuclei_channel": nuclei_channel,
-                    "input_channels": channel_info,
-                    "threshold_method": str(threshold_method).lower(),
-                    "threshold_quantile": threshold_quantile,
-                    "threshold_value": thr,
-                    "smoothing_sigma": smoothing_sigma,
-                    "min_area": min_area,
-                    "hole_area": hole_area,
-                    "seed_min_distance": seed_min_distance,
-                    "expansion_distance": expansion_distance,
-                    "n_objects": n_objects,
-                    "labels_shape": list(labels.shape),
-                },
-                f,
-                indent=2,
-            )
+    params = {
+        "nuclei_channel": nuclei_channel,
+        "threshold_method": str(threshold_method).lower(),
+        "threshold_quantile": threshold_quantile,
+        "threshold_value": thr,
+        "smoothing_sigma": smoothing_sigma,
+        "min_area": min_area,
+        "hole_area": hole_area,
+        "seed_min_distance": seed_min_distance,
+        "expansion_distance": expansion_distance,
+    }
+    if expansion_distance > 0 and nuclei.max() > 0:
+        cells = expand_labels(nuclei, distance=expansion_distance).astype(np.int32)
+        write_outputs(par, cells, "watershed_expand_segmentation", params, channel_info,
+                      nuclei=nuclei, objects="expanded nuclei")
+    else:
+        # nothing to expand: the nuclei are the objects, and --expansion_um may grow them
+        write_outputs(par, nuclei, "watershed_expand_segmentation", params, channel_info, nuclei=nuclei)
 
 
 ## VIASH START
@@ -3572,7 +3595,10 @@ par = {
   'nuclei_channel': $( if [ ! -z ${VIASH_PAR_NUCLEI_CHANNEL+x} ]; then echo "int(r'${VIASH_PAR_NUCLEI_CHANNEL//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
   'nuclear_markers': $( if [ ! -z ${VIASH_PAR_NUCLEAR_MARKERS+x} ]; then echo "r'${VIASH_PAR_NUCLEAR_MARKERS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'membrane_markers': $( if [ ! -z ${VIASH_PAR_MEMBRANE_MARKERS+x} ]; then echo "r'${VIASH_PAR_MEMBRANE_MARKERS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
+  'pixel_size_um': $( if [ ! -z ${VIASH_PAR_PIXEL_SIZE_UM+x} ]; then echo "float(r'${VIASH_PAR_PIXEL_SIZE_UM//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
+  'expansion_um': $( if [ ! -z ${VIASH_PAR_EXPANSION_UM+x} ]; then echo "float(r'${VIASH_PAR_EXPANSION_UM//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
   'output_labels': $( if [ ! -z ${VIASH_PAR_OUTPUT_LABELS+x} ]; then echo "r'${VIASH_PAR_OUTPUT_LABELS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
+  'output_nucleus_labels': $( if [ ! -z ${VIASH_PAR_OUTPUT_NUCLEUS_LABELS+x} ]; then echo "r'${VIASH_PAR_OUTPUT_NUCLEUS_LABELS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'output_metadata': $( if [ ! -z ${VIASH_PAR_OUTPUT_METADATA+x} ]; then echo "r'${VIASH_PAR_OUTPUT_METADATA//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'threshold_method': $( if [ ! -z ${VIASH_PAR_THRESHOLD_METHOD+x} ]; then echo "r'${VIASH_PAR_THRESHOLD_METHOD//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'threshold_quantile': $( if [ ! -z ${VIASH_PAR_THRESHOLD_QUANTILE+x} ]; then echo "float(r'${VIASH_PAR_THRESHOLD_QUANTILE//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
@@ -3612,9 +3638,11 @@ import sys  # noqa: E402
 
 sys.path.append(meta["resources_dir"])
 from segmentation_utils import (  # noqa: E402
+    finalize_labels,
     load_image_and_channels,
     remove_small_holes,
     remove_small_objects,
+    write_outputs,
 )
 
 if __name__ == "__main__":

@@ -3132,6 +3132,27 @@ meta = [
           "multiple_sep" : ";"
         },
         {
+          "type" : "double",
+          "name" : "--pixel_size_um",
+          "description" : "Physical size of one pixel of the input image, in µm. Lets methods take\nphysical sizes (`*_um` arguments) instead of pixel counts, so that one\nparameter value means the same on datasets imaged at different\nresolutions. Without it, methods use their pixel defaults, except\n`--expansion_um`, which has no pixel equivalent and fails instead.\nMethods without physical-size parameters ignore it.\n",
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "double",
+          "name" : "--expansion_um",
+          "description" : "Grow every nucleus by this distance, in µm, without merging neighbours\n(`skimage.segmentation.expand_labels`), and report the grown masks as\nthe cells. The unexpanded nuclei go to `--output_nucleus_labels`. Needs\n`--pixel_size_um`, and only applies to methods that segment nuclei: a\nmethod that already returns whole cells refuses it. 0 leaves the masks\nunchanged.\n",
+          "default" : [
+            0.0
+          ],
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
           "type" : "file",
           "name" : "--output_labels",
           "description" : "Output segmentation label image as a numpy array.",
@@ -3141,6 +3162,20 @@ meta = [
           "must_exist" : true,
           "create_parent" : true,
           "required" : true,
+          "direction" : "output",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "file",
+          "name" : "--output_nucleus_labels",
+          "description" : "Nucleus label image, int32 like `--output_labels`, with each nucleus\ncarrying the id of its cell in `--output_labels` and 0 elsewhere.\nOnly methods that know where the nuclei are fill it: nuclear-only\nmethods, with or without `--expansion_um`, and methods that segment\nnuclei on their way to whole cells. Methods that return whole cells\nwithout a nuclear mask write it all zero, since a requested output must\nexist; `has_nucleus_labels` in the metadata JSON tells the two apart.\n",
+          "example" : [
+            "segmentation_nucleus_labels.npy"
+          ],
+          "must_exist" : true,
+          "create_parent" : true,
+          "required" : false,
           "direction" : "output",
           "multiple" : false,
           "multiple_sep" : ";"
@@ -3193,7 +3228,7 @@ meta = [
     "type_info" : {
       "label" : "Proteomics segmentation",
       "summary" : "Segment cells from corrected spatial proteomics images",
-      "description" : "Produces a cell label image from corrected multichannel protein images or from reference labels stored in a SpatialData object.\nThe API is intentionally shared by multiple segmentation methods so that benchmark workflows can swap methods while preserving standardized outputs.\n\nOnly the arguments every method understands live here. Method-specific\nhyperparameters are declared in each component's own config.\n\nImage-derived methods choose their input channels in one of two ways.\nIf `--nuclear_markers` (and, for methods that use a cell-boundary channel,\n`--membrane_markers`) are given together with `--input_markers`, the named\nmarkers are looked up in the marker list. When several markers are named,\neach is rescaled to its 1st-99.8th percentile range and the results are\nmax-projected into one channel. Otherwise `--nuclei_channel` selects the\nnuclear channel by index.\n"
+      "description" : "Produces a cell label image from corrected multichannel protein images or from reference labels stored in a SpatialData object.\nThe API is intentionally shared by multiple segmentation methods so that benchmark workflows can swap methods while preserving standardized outputs.\n\nOnly the arguments every method understands live here. Method-specific\nhyperparameters are declared in each component's own config.\n\nImage-derived methods choose their input channels in one of two ways.\nIf `--nuclear_markers` (and, for methods that use a cell-boundary channel,\n`--membrane_markers`) are given together with `--input_markers`, the named\nmarkers are looked up in the marker list. When several markers are named,\neach is rescaled to its 1st-99.8th percentile range and the results are\nmax-projected into one channel. Otherwise `--nuclei_channel` selects the\nnuclear channel by index.\n\n`--pixel_size_um` gives the physical size of a pixel. Methods whose\nparameters have a physical meaning, such as an expected cell diameter,\ntake them in µm and convert them with it. Without it they fall back to\ntheir pixel defaults.\n\nNuclear-only methods can also write their masks to\n`--output_nucleus_labels`, and `--expansion_um` grows those nuclei into\napproximate cells. A nucleus keeps the id of the cell it belongs to.\n"
     }
   },
   "status" : "enabled",
@@ -3288,7 +3323,7 @@ meta = [
     "engine" : "docker|native",
     "output" : "target/nextflow/methods_proteomics_segmentation/reference_segmentation",
     "viash_version" : "0.9.7",
-    "git_commit" : "8901cda7daedb16038109c4aa75ba17c29fcdc91",
+    "git_commit" : "4c0495e3710dd8685a9e52a2919a0e706dce2184",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3382,6 +3417,10 @@ def run(par: dict):
 
     if input_zarr is None or str(input_zarr).strip() == "":
         raise ValueError("reference_segmentation requires --input_zarr.")
+    # The dataset's labels are whole cells; growing them is not what the
+    # shared --expansion_um argument means, so refuse rather than ignore it.
+    if float(par.get("expansion_um") or 0) > 0:
+        raise ValueError("reference_segmentation returns the dataset's own cell masks; --expansion_um does not apply.")
 
     sdata = sd.read_zarr(input_zarr)
     labels, labels_key, labels_grid = read_labels(sdata, par.get("labels_key"))
@@ -3395,6 +3434,10 @@ def run(par: dict):
     assert_same_grid(image_grid, labels_grid, image_key=image_key, labels_key=labels_key)
 
     np.save(output_labels, labels)
+    # The dataset has cell masks only; Viash fails a run whose requested output
+    # is missing, so a requested nucleus mask is written empty ("none known").
+    if par.get("output_nucleus_labels"):
+        np.save(par["output_nucleus_labels"], np.zeros_like(labels))
 
     if output_metadata:
         # Reference label ids are deliberately preserved as-is (not renumbered),
@@ -3411,6 +3454,8 @@ def run(par: dict):
                     "n_objects": n_objects,
                     "max_label": int(labels.max()) if labels.size else 0,
                     "relabeled": False,
+                    "objects": "cells",
+                    "has_nucleus_labels": False,
                     "labels_shape": list(labels.shape),
                     "grid": labels_grid.to_json(),
                 },
@@ -3430,7 +3475,10 @@ par = {
   'nuclei_channel': $( if [ ! -z ${VIASH_PAR_NUCLEI_CHANNEL+x} ]; then echo "int(r'${VIASH_PAR_NUCLEI_CHANNEL//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
   'nuclear_markers': $( if [ ! -z ${VIASH_PAR_NUCLEAR_MARKERS+x} ]; then echo "r'${VIASH_PAR_NUCLEAR_MARKERS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'membrane_markers': $( if [ ! -z ${VIASH_PAR_MEMBRANE_MARKERS+x} ]; then echo "r'${VIASH_PAR_MEMBRANE_MARKERS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
+  'pixel_size_um': $( if [ ! -z ${VIASH_PAR_PIXEL_SIZE_UM+x} ]; then echo "float(r'${VIASH_PAR_PIXEL_SIZE_UM//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
+  'expansion_um': $( if [ ! -z ${VIASH_PAR_EXPANSION_UM+x} ]; then echo "float(r'${VIASH_PAR_EXPANSION_UM//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
   'output_labels': $( if [ ! -z ${VIASH_PAR_OUTPUT_LABELS+x} ]; then echo "r'${VIASH_PAR_OUTPUT_LABELS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
+  'output_nucleus_labels': $( if [ ! -z ${VIASH_PAR_OUTPUT_NUCLEUS_LABELS+x} ]; then echo "r'${VIASH_PAR_OUTPUT_NUCLEUS_LABELS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'output_metadata': $( if [ ! -z ${VIASH_PAR_OUTPUT_METADATA+x} ]; then echo "r'${VIASH_PAR_OUTPUT_METADATA//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi )
 }
 meta = {

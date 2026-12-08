@@ -3132,6 +3132,27 @@ meta = [
           "multiple_sep" : ";"
         },
         {
+          "type" : "double",
+          "name" : "--pixel_size_um",
+          "description" : "Physical size of one pixel of the input image, in µm. Lets methods take\nphysical sizes (`*_um` arguments) instead of pixel counts, so that one\nparameter value means the same on datasets imaged at different\nresolutions. Without it, methods use their pixel defaults, except\n`--expansion_um`, which has no pixel equivalent and fails instead.\nMethods without physical-size parameters ignore it.\n",
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "double",
+          "name" : "--expansion_um",
+          "description" : "Grow every nucleus by this distance, in µm, without merging neighbours\n(`skimage.segmentation.expand_labels`), and report the grown masks as\nthe cells. The unexpanded nuclei go to `--output_nucleus_labels`. Needs\n`--pixel_size_um`, and only applies to methods that segment nuclei: a\nmethod that already returns whole cells refuses it. 0 leaves the masks\nunchanged.\n",
+          "default" : [
+            0.0
+          ],
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
           "type" : "file",
           "name" : "--output_labels",
           "description" : "Output segmentation label image as a numpy array.",
@@ -3141,6 +3162,20 @@ meta = [
           "must_exist" : true,
           "create_parent" : true,
           "required" : true,
+          "direction" : "output",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "file",
+          "name" : "--output_nucleus_labels",
+          "description" : "Nucleus label image, int32 like `--output_labels`, with each nucleus\ncarrying the id of its cell in `--output_labels` and 0 elsewhere.\nOnly methods that know where the nuclei are fill it: nuclear-only\nmethods, with or without `--expansion_um`, and methods that segment\nnuclei on their way to whole cells. Methods that return whole cells\nwithout a nuclear mask write it all zero, since a requested output must\nexist; `has_nucleus_labels` in the metadata JSON tells the two apart.\n",
+          "example" : [
+            "segmentation_nucleus_labels.npy"
+          ],
+          "must_exist" : true,
+          "create_parent" : true,
+          "required" : false,
           "direction" : "output",
           "multiple" : false,
           "multiple_sep" : ";"
@@ -3174,9 +3209,30 @@ meta = [
         {
           "type" : "double",
           "name" : "--diameter",
-          "description" : "Expected cell diameter in pixels. Set to 0 to let the size model estimate it.",
+          "description" : "Expected object diameter in pixels. Overrides the µm arguments below.\nSet to 0 to let the size model estimate it. If unset, the diameter comes\nfrom `--cell_diameter_um` or `--nucleus_diameter_um` and\n`--pixel_size_um`, and without a pixel size it is 30 px.\n",
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "double",
+          "name" : "--cell_diameter_um",
+          "description" : "Expected whole-cell diameter in µm, used when a membrane channel is\ngiven (whole-cell masks). Converted with `--pixel_size_um`.\n",
           "default" : [
-            30.0
+            10.0
+          ],
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "double",
+          "name" : "--nucleus_diameter_um",
+          "description" : "Expected nucleus diameter in µm, used when only the nuclear channel is\nsegmented (`--model_type nuclei`, or no `--membrane_markers`).\nConverted with `--pixel_size_um`.\n",
+          "default" : [
+            7.0
           ],
           "required" : false,
           "direction" : "input",
@@ -3328,7 +3384,7 @@ meta = [
     "type_info" : {
       "label" : "Proteomics segmentation",
       "summary" : "Segment cells from corrected spatial proteomics images",
-      "description" : "Produces a cell label image from corrected multichannel protein images or from reference labels stored in a SpatialData object.\nThe API is intentionally shared by multiple segmentation methods so that benchmark workflows can swap methods while preserving standardized outputs.\n\nOnly the arguments every method understands live here. Method-specific\nhyperparameters are declared in each component's own config.\n\nImage-derived methods choose their input channels in one of two ways.\nIf `--nuclear_markers` (and, for methods that use a cell-boundary channel,\n`--membrane_markers`) are given together with `--input_markers`, the named\nmarkers are looked up in the marker list. When several markers are named,\neach is rescaled to its 1st-99.8th percentile range and the results are\nmax-projected into one channel. Otherwise `--nuclei_channel` selects the\nnuclear channel by index.\n"
+      "description" : "Produces a cell label image from corrected multichannel protein images or from reference labels stored in a SpatialData object.\nThe API is intentionally shared by multiple segmentation methods so that benchmark workflows can swap methods while preserving standardized outputs.\n\nOnly the arguments every method understands live here. Method-specific\nhyperparameters are declared in each component's own config.\n\nImage-derived methods choose their input channels in one of two ways.\nIf `--nuclear_markers` (and, for methods that use a cell-boundary channel,\n`--membrane_markers`) are given together with `--input_markers`, the named\nmarkers are looked up in the marker list. When several markers are named,\neach is rescaled to its 1st-99.8th percentile range and the results are\nmax-projected into one channel. Otherwise `--nuclei_channel` selects the\nnuclear channel by index.\n\n`--pixel_size_um` gives the physical size of a pixel. Methods whose\nparameters have a physical meaning, such as an expected cell diameter,\ntake them in µm and convert them with it. Without it they fall back to\ntheir pixel defaults.\n\nNuclear-only methods can also write their masks to\n`--output_nucleus_labels`, and `--expansion_um` grows those nuclei into\napproximate cells. A nucleus keeps the id of the cell it belongs to.\n"
     }
   },
   "status" : "enabled",
@@ -3432,7 +3488,7 @@ meta = [
     "engine" : "docker|native",
     "output" : "target/nextflow/methods_proteomics_segmentation/cellpose_segmentation",
     "viash_version" : "0.9.7",
-    "git_commit" : "8901cda7daedb16038109c4aa75ba17c29fcdc91",
+    "git_commit" : "4c0495e3710dd8685a9e52a2919a0e706dce2184",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3546,14 +3602,17 @@ def run(par: dict):
 
     model = models.Cellpose(gpu=use_gpu, model_type=model_type)
 
+    # with a membrane channel the masks are whole cells, otherwise nuclei
+    diameter, diameter_info = resolve_diameter(par, whole_cells=mem is not None)
     eval_params = {
         k: par[k]
         for k in (
-            "diameter", "batch_size", "resample", "normalize", "invert", "augment",
+            "batch_size", "resample", "normalize", "invert", "augment",
             "tile_overlap", "flow_threshold", "cellprob_threshold", "min_size", "niter",
         )
         if par.get(k) is not None
     }
+    eval_params["diameter"] = diameter
     # Cellpose estimates the diameter with its size model when given 0/None.
     if eval_params.get("diameter") == 0:
         eval_params["diameter"] = None
@@ -3561,8 +3620,15 @@ def run(par: dict):
     masks, _, _, diams = model.eval(x, **eval_layout, **eval_params)
 
     labels = finalize_labels(masks)
-    params = {"model_type": model_type, **eval_params, **eval_layout, "estimated_diameter": float(np.mean(diams))}
-    write_outputs(par, labels, "cellpose_segmentation", params, channel_info)
+    params = {
+        "model_type": model_type, **eval_params, **eval_layout, **diameter_info,
+        "estimated_diameter": float(np.mean(diams)),
+    }
+    # Without a membrane channel Cellpose segments the nuclear channel, so its
+    # masks are nuclei and double as the nucleus mask; with one they are whole
+    # cells and there is no nucleus mask.
+    write_outputs(par, labels, "cellpose_segmentation", params, channel_info,
+                  nuclei=labels if mem is None else None)
 
 
 ## VIASH START
@@ -3576,10 +3642,15 @@ par = {
   'nuclei_channel': $( if [ ! -z ${VIASH_PAR_NUCLEI_CHANNEL+x} ]; then echo "int(r'${VIASH_PAR_NUCLEI_CHANNEL//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
   'nuclear_markers': $( if [ ! -z ${VIASH_PAR_NUCLEAR_MARKERS+x} ]; then echo "r'${VIASH_PAR_NUCLEAR_MARKERS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'membrane_markers': $( if [ ! -z ${VIASH_PAR_MEMBRANE_MARKERS+x} ]; then echo "r'${VIASH_PAR_MEMBRANE_MARKERS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
+  'pixel_size_um': $( if [ ! -z ${VIASH_PAR_PIXEL_SIZE_UM+x} ]; then echo "float(r'${VIASH_PAR_PIXEL_SIZE_UM//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
+  'expansion_um': $( if [ ! -z ${VIASH_PAR_EXPANSION_UM+x} ]; then echo "float(r'${VIASH_PAR_EXPANSION_UM//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
   'output_labels': $( if [ ! -z ${VIASH_PAR_OUTPUT_LABELS+x} ]; then echo "r'${VIASH_PAR_OUTPUT_LABELS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
+  'output_nucleus_labels': $( if [ ! -z ${VIASH_PAR_OUTPUT_NUCLEUS_LABELS+x} ]; then echo "r'${VIASH_PAR_OUTPUT_NUCLEUS_LABELS//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'output_metadata': $( if [ ! -z ${VIASH_PAR_OUTPUT_METADATA+x} ]; then echo "r'${VIASH_PAR_OUTPUT_METADATA//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'model_type': $( if [ ! -z ${VIASH_PAR_MODEL_TYPE+x} ]; then echo "r'${VIASH_PAR_MODEL_TYPE//\\'/\\'\\"\\'\\"r\\'}'"; else echo None; fi ),
   'diameter': $( if [ ! -z ${VIASH_PAR_DIAMETER+x} ]; then echo "float(r'${VIASH_PAR_DIAMETER//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
+  'cell_diameter_um': $( if [ ! -z ${VIASH_PAR_CELL_DIAMETER_UM+x} ]; then echo "float(r'${VIASH_PAR_CELL_DIAMETER_UM//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
+  'nucleus_diameter_um': $( if [ ! -z ${VIASH_PAR_NUCLEUS_DIAMETER_UM+x} ]; then echo "float(r'${VIASH_PAR_NUCLEUS_DIAMETER_UM//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
   'batch_size': $( if [ ! -z ${VIASH_PAR_BATCH_SIZE+x} ]; then echo "int(r'${VIASH_PAR_BATCH_SIZE//\\'/\\'\\"\\'\\"r\\'}')"; else echo None; fi ),
   'resample': $( if [ ! -z ${VIASH_PAR_RESAMPLE+x} ]; then echo "r'${VIASH_PAR_RESAMPLE//\\'/\\'\\"\\'\\"r\\'}'.lower() == 'true'"; else echo None; fi ),
   'normalize': $( if [ ! -z ${VIASH_PAR_NORMALIZE+x} ]; then echo "r'${VIASH_PAR_NORMALIZE//\\'/\\'\\"\\'\\"r\\'}'.lower() == 'true'"; else echo None; fi ),
@@ -3620,7 +3691,12 @@ dep = {
 import sys  # noqa: E402
 
 sys.path.append(meta["resources_dir"])
-from segmentation_utils import finalize_labels, load_image_and_channels, write_outputs  # noqa: E402
+from segmentation_utils import (  # noqa: E402
+    finalize_labels,
+    load_image_and_channels,
+    resolve_diameter,
+    write_outputs,
+)
 
 if __name__ == "__main__":
     run(par)

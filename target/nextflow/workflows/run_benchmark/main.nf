@@ -3326,8 +3326,8 @@ meta = [
       ]
     },
     {
-      "name" : "Segmentation channels",
-      "description" : "Which image channels the image-derived segmentation methods read. Left\nunset, they use channel 0 as the nuclear channel and no membrane channel.\n",
+      "name" : "Segmentation inputs",
+      "description" : "Which image channels the image-derived segmentation methods read, and\nthe physical pixel size. Left unset, they use channel 0 as the nuclear\nchannel, no membrane channel and pixel-based defaults.\n",
       "arguments" : [
         {
           "type" : "string",
@@ -3342,6 +3342,15 @@ meta = [
           "type" : "string",
           "name" : "--membrane_markers",
           "description" : "Comma-separated membrane/cytoplasm marker names, for example\n`ECAD,CD45`. Used by the Cellpose methods for whole-cell masks;\nnuclear-only methods ignore it.\n",
+          "required" : false,
+          "direction" : "input",
+          "multiple" : false,
+          "multiple_sep" : ";"
+        },
+        {
+          "type" : "double",
+          "name" : "--pixel_size_um",
+          "description" : "Physical size of one pixel of the image, in µm. Passed to the\nimage-derived segmentation methods so that their physical-size\nparameters (`*_um`) mean the same on every dataset. The dataset\nscripts in `scripts/create_resources/` write it to each dataset's\nstate.yaml. Unset, the methods use their pixel defaults.\n\nNot read from the store's `micrometers_per_unit` attr here, because\nthat is the size of one coordinate unit, and a pixel spans one unit\nonly when the image has no scale transform.\n",
           "required" : false,
           "direction" : "input",
           "multiple" : false,
@@ -3588,6 +3597,12 @@ meta = [
       }
     },
     {
+      "name" : "metrics_proteomics/segmentation_agreement",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
       "name" : "metrics_proteomics/technical_covariates",
       "repository" : {
         "type" : "local"
@@ -3656,7 +3671,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "8901cda7daedb16038109c4aa75ba17c29fcdc91",
+    "git_commit" : "4c0495e3710dd8685a9e52a2919a0e706dce2184",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3755,6 +3770,7 @@ include { basic } from "${meta.resources_dir}/../../../nextflow/metrics_proteomi
 include { marker_distribution } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/marker_distribution/main.nf"
 include { normalization_diagnostics } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/normalization_diagnostics/main.nf"
 include { segmentation_quality } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/segmentation_quality/main.nf"
+include { segmentation_agreement } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/segmentation_agreement/main.nf"
 include { technical_covariates } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/technical_covariates/main.nf"
 include { signal_background } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/signal_background/main.nf"
 
@@ -3905,12 +3921,17 @@ workflow run_wf {
           if (state.membrane_markers) {
             args.membrane_markers = state.membrane_markers
           }
+          if (state.pixel_size_um) {
+            args.pixel_size_um = state.pixel_size_um
+          }
         }
         args + state.current_method_args
       },
       toState: { id, out_dict, state, comp ->
         recordStep(state, "segmentation", id) + [
           output_labels: out_dict.output_labels,
+          // all zero when the method has no nucleus mask; the metadata says which
+          output_nucleus_labels: out_dict.output_nucleus_labels,
           output_segmentation_metadata: out_dict.output_metadata
         ]
       }
@@ -4006,6 +4027,7 @@ workflow run_wf {
     marker_distribution,
     normalization_diagnostics,
     segmentation_quality,
+    segmentation_agreement,
     technical_covariates,
     signal_background
   ]
@@ -4028,6 +4050,21 @@ workflow run_wf {
             input_qc: state.output_qc,
             dilation_iterations: state.dilation_iterations
           ]
+        }
+
+        // scores the masks against the dataset's own labels; NaN without them
+        if (comp.config.name == "segmentation_agreement") {
+          def args = [
+            input_labels: state.output_labels,
+            input_zarr: state.input_zarr
+          ]
+          if (state.labels_key) {
+            args.labels_key = state.labels_key
+          }
+          if (state.image_key) {
+            args.image_key = state.image_key
+          }
+          return args
         }
 
         def args = [input: state.output_normalization]

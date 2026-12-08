@@ -252,9 +252,10 @@ argument_groups:
     direction: "input"
     multiple: true
     multiple_sep: ";"
-- name: "Segmentation channels"
-  description: "Which image channels the image-derived segmentation methods read.\
-    \ Left\nunset, they use channel 0 as the nuclear channel and no membrane channel.\n"
+- name: "Segmentation inputs"
+  description: "Which image channels the image-derived segmentation methods read,\
+    \ and\nthe physical pixel size. Left unset, they use channel 0 as the nuclear\n\
+    channel, no membrane channel and pixel-based defaults.\n"
   arguments:
   - type: "string"
     name: "--segmentation_nuclear_markers"
@@ -273,6 +274,20 @@ argument_groups:
     description: "Comma-separated membrane/cytoplasm marker names, for example\n`ECAD,CD45`.\
       \ Used by the Cellpose methods for whole-cell masks;\nnuclear-only methods ignore\
       \ it.\n"
+    info: null
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "double"
+    name: "--pixel_size_um"
+    description: "Physical size of one pixel of the image, in µm. Passed to the\n\
+      image-derived segmentation methods so that their physical-size\nparameters (`*_um`)\
+      \ mean the same on every dataset. The dataset\nscripts in `scripts/create_resources/`\
+      \ write it to each dataset's\nstate.yaml. Unset, the methods use their pixel\
+      \ defaults.\n\nNot read from the store's `micrometers_per_unit` attr here, because\n\
+      that is the size of one coordinate unit, and a pixel spans one unit\nonly when\
+      \ the image has no scale transform.\n"
     info: null
     required: false
     direction: "input"
@@ -449,6 +464,9 @@ dependencies:
 - name: "metrics_proteomics/segmentation_quality"
   repository:
     type: "local"
+- name: "metrics_proteomics/segmentation_agreement"
+  repository:
+    type: "local"
 - name: "metrics_proteomics/technical_covariates"
   repository:
     type: "local"
@@ -495,7 +513,7 @@ build_info:
   output: "target/nextflow/workflows/run_benchmark"
   executable: "target/nextflow/workflows/run_benchmark/main.nf"
   viash_version: "0.9.7"
-  git_commit: "8901cda7daedb16038109c4aa75ba17c29fcdc91"
+  git_commit: "4c0495e3710dd8685a9e52a2919a0e706dce2184"
   git_remote: "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   dependencies:
   - "target/dependencies/github/openproblems-bio/openproblems/build/main/nextflow/utils/extract_uns_metadata"
@@ -524,6 +542,7 @@ build_info:
   - "target/nextflow/metrics_proteomics/marker_distribution"
   - "target/nextflow/metrics_proteomics/normalization_diagnostics"
   - "target/nextflow/metrics_proteomics/segmentation_quality"
+  - "target/nextflow/metrics_proteomics/segmentation_agreement"
   - "target/nextflow/metrics_proteomics/technical_covariates"
   - "target/nextflow/metrics_proteomics/signal_background"
 package_config:
