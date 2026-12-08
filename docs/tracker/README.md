@@ -13,7 +13,7 @@ To change anything, edit [`tracker.yaml`](tracker.yaml) in a pull request and ru
 | Stage | Progress | Done | In progress | To do | Skipped |
 |---|---|--:|--:|--:|--:|
 | [Infrastructure](#infrastructure) | `░░░░░░░░░░░░░░░░░░░░` | 0 | 0 | 4 | 0 |
-| [Image correction](#image-correction) | `████░░░░░░░░░░░░░░░░` | 3 | 0 | 12 | 2 |
+| [Image correction](#image-correction) | `█████░░░░░░░░░░░░░░░` | 4 | 0 | 11 | 2 |
 | [Segmentation](#segmentation) | `█████████░░░░░░░░░░░` | 6 | 0 | 8 | 4 |
 | [Controls](#controls) | `██████████░░░░░░░░░░` | 2 | 0 | 2 | 0 |
 | [Aggregation](#aggregation) | `███████░░░░░░░░░░░░░` | 3 | 0 | 6 | 1 |
@@ -40,7 +40,6 @@ Datasets: 2 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 42 
 | ⬜ To do | [Backsub (MCMICRO)](https://doi.org/10.1038/s41592-021-01308-y) | T1 | to write: `labsyspharm/background_subtraction` |  | Subtract blank/AF cycles scaled by exposure |
 | ⬜ To do | [BaSiCPy](https://doi.org/10.1038/ncomms14836) | T1 | to write: `pip basicpy` |  | Flat- and dark-field from tiles; needs unstitched input (exemplar_001 raw tiles qualify) |
 | ⬜ To do | CLAHE | T1 | to write: `scikit-image` |  | Contrast-limited adaptive histogram equalization baseline |
-| ⬜ To do | [Hot-pixel filter](https://doi.org/10.1038/s41596-023-00881-0) | T1 | to write: `steinbock` |  | steinbock 3×3 neighbour clip; IMC and MIBI |
 | ⬜ To do | [Rosetta + toffy](https://pypi.org/project/toffy) | T1 | to write: `pip toffy` |  | MIBI crosstalk, background and drift compensation |
 | ⬜ To do | [AFid](https://doi.org/10.1093/bioinformatics/btaa780) | T2 | to write |  | Mask autofluorescent objects present in several channels |
 | ⬜ To do | Cellpose3 restoration | T2 | to write: `pip cellpose` |  | Denoise DNA/membrane channels before segmentation only |
@@ -49,6 +48,7 @@ Datasets: 2 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 42 
 | ⬜ To do | [IMC-Denoise](https://doi.org/10.1038/s41467-023-37123-6) | T2 | to write |  | Hot pixels plus self-supervised shot-noise filter; old TF stack |
 | ⬜ To do | [SpiDe-Sr](https://doi.org/10.1038/s41467-024-46989-z) | T2 | to write |  | Self-supervised IMC denoising |
 | ⬜ To do | [VALIS registration](https://doi.org/10.1038/s41467-023-40218-9) | T2 | to write: `pip valis-wsi` |  | Non-rigid cross-cycle registration; only for unregistered inputs |
+| ✅ Done | [Hot-pixel filter](https://doi.org/10.1038/s41596-023-00881-0) | T1 | written here: `methods_image_correction/hot_pixel_image_correction` |  | steinbock 3×3 neighbour clip; IMC and MIBI |
 | ✅ Done | Flat-field (smoothing) |  | written here: `methods_image_correction/flatfield_image_correction` |  | Low-frequency illumination estimate, subtract or divide |
 | ✅ Done | No image correction |  | written here: `methods_image_correction/no_image_correction` |  | Pass-through control |
 | ✅ Done | Percentile background |  | written here: `methods_image_correction/basic_image_correction` |  | Per-channel low percentile subtraction |

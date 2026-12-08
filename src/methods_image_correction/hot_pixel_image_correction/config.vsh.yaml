@@ -1,0 +1,79 @@
+__merge__: /src/api/comp_method_image_correction.yaml
+
+name: hot_pixel_image_correction
+label: "Hot-pixel filter"
+summary: "steinbock hot-pixel filter: clip pixels that exceed all eight neighbours by more than a threshold"
+description: |
+  Removes isolated bright pixels ("hot pixels"), a common artefact of
+  imaging mass cytometry (IMC) and MIBI detectors. For each channel, the method:
+  - replaces NaN and infinite values by 0 and clips negative values to zero,
+    exactly as `no_image_correction` does
+  - takes the maximum of the eight neighbours of every pixel (3x3 window without
+    the centre, mirrored at the image border)
+  - replaces every pixel that exceeds that maximum by more than
+    `--hot_pixel_threshold` with the maximum itself
+
+  The filter is steinbock's own `steinbock.preprocessing.imc.filter_hot_pixels`,
+  the step behind `steinbock preprocess imc images --hpf <threshold>`, called on
+  one channel at a time. steinbock is installed with its `imc` extra: the image
+  comes from SpatialData, so readimc's MCD and TXT readers are never used, but
+  `steinbock.preprocessing.imc` cannot be imported without them (its function
+  signatures name readimc types). The default threshold of 50 is the value used
+  in the steinbock documentation.
+
+  The threshold is absolute, in the raw intensity units of the image. 50 suits
+  IMC ion counts but is far too low for 16-bit fluorescence: on a 31-channel
+  uint16 OMAP image it replaced 0.3-2.8% of the pixels of every channel, i.e.
+  local maxima of real signal and noise. At 500 most channels lost a nearly
+  constant 12-17 pixels, consistent with fixed detector hot pixels, while the
+  brightest channels still lost thousands. Set `--hot_pixel_threshold` per
+  dataset for non-IMC data.
+
+  There is no background subtraction and `--background_percentile` is ignored,
+  so this method differs from `no_image_correction` by the filter alone.
+  `--rescale_max` is applied after filtering.
+
+  `corrected_markers.json` also records `hot_pixels_replaced`: the number of
+  pixels replaced in each channel, in the order of `markers`.
+
+references:
+  doi: "10.1038/s41596-023-00881-0"
+links:
+  repository: "https://github.com/BodenmillerGroup/steinbock"
+  documentation: "https://bodenmillergroup.github.io/steinbock/latest/cli/preprocessing/"
+
+arguments:
+  - name: --hot_pixel_threshold
+    type: double
+    direction: input
+    required: false
+    default: 50.0
+    description: >-
+      A pixel brighter than all eight neighbours by more than this value, in raw
+      intensity units, is replaced by the brightest neighbour. steinbock's `--hpf`.
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/utils/spatialdata_io.py
+
+test_resources:
+  - type: python_script
+    path: test_hot_pixels.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    __merge__: /src/base/setup_spatialdata_partial.yaml
+    setup:
+      - type: python
+        pypi:
+          - "numpy"
+          - "pandas"
+          - "xarray"
+          - "steinbock[imc]==0.16.5"
+  - type: native
+
+runners:
+  - type: executable
+  - type: nextflow

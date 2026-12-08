@@ -100,10 +100,10 @@ methods:
 - id: hot-pixel-filter
   stage: image_correction
   name: Hot-pixel filter
-  status: todo
+  status: done
   priority: T1
-  source: new
-  from: steinbock
+  source: repo
+  from: methods_image_correction/hot_pixel_image_correction
   detail: steinbock 3×3 neighbour clip; IMC and MIBI
   link: https://doi.org/10.1038/s41596-023-00881-0
   owner: null
