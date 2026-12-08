@@ -268,7 +268,7 @@ build_info:
   output: "target/executable/methods_proteomics_segmentation/reference_segmentation"
   executable: "target/executable/methods_proteomics_segmentation/reference_segmentation/reference_segmentation"
   viash_version: "0.9.7"
-  git_commit: "4c0495e3710dd8685a9e52a2919a0e706dce2184"
+  git_commit: "48b63bfedb3eab74f338c1e1ba2986ef5e751fe0"
   git_remote: "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
 package_config:
   name: "task_spatial_proteomics_preprocessing"
@@ -303,6 +303,10 @@ package_config:
     \ the components here are the Viash\ncontracts around them.\n"
   info:
     image: "thumbnail.svg"
+    test_resources:
+    - path: "lamin://openproblems-bio/openproblems-staging/collection/A6TUSDOHUtWUcMgC0000"
+      dest: "resources_test/task_spatial_proteomics_preprocessing/exemplar_001"
+      strip_prefix: "resources_test/task_spatial_proteomics_preprocessing/exemplar_001/"
   repositories:
   - type: "github"
     name: "openproblems"

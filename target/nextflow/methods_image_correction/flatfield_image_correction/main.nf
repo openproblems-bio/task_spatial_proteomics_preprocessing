@@ -3275,7 +3275,7 @@ meta = [
     "engine" : "docker|native",
     "output" : "target/nextflow/methods_image_correction/flatfield_image_correction",
     "viash_version" : "0.9.7",
-    "git_commit" : "4c0495e3710dd8685a9e52a2919a0e706dce2184",
+    "git_commit" : "48b63bfedb3eab74f338c1e1ba2986ef5e751fe0",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3285,7 +3285,14 @@ meta = [
     "summary" : "Benchmarking preprocessing workflows that turn multiplexed protein images into cell-by-protein matrices.",
     "description" : "Imaging-based spatial proteomics platforms - CyCIF, CODEX, MIBI, IMC - produce\nmultiplexed images in which each channel is an antibody-stained protein marker.\nTurning those images into cell-level protein profiles takes a chain of\npreprocessing choices: correcting the image, segmenting cells, aggregating\npixel intensities per cell, applying quality control, and normalizing. Each\nchoice changes the cell-by-protein matrix that every downstream analysis is\nbuilt on, there is no established consensus on which to make, and the effect\nof any single one is rarely reported in isolation.\n\nThis task benchmarks those steps as interchangeable modules. The input is a\nSpatialData Zarr store holding a multichannel image and, optionally, reference\nsegmentation labels. The output is a standardized cell-by-protein AnnData\nobject together with preprocessing quality metrics. Methods within a module\nshare an argument contract, so a run can swap one module while holding the\nrest fixed.\n\nThe metrics are deliberately reference-free wherever possible: they score a\nresult against properties the data must satisfy if preprocessing is correct -\nevery segmented object should contain nuclear signal, nuclear stains repeated\nacross imaging cycles are the same physical nuclei and must agree within a\ncell, markers confined to incompatible lineages should rarely be co-positive,\nand expression should not be explained by how large a cell happened to be.\nThis matters because ground-truth segmentation masks are unavailable for most\nreal datasets, including the public exemplar this task is developed against.\n\nThe task stops at preprocessing. Cell-type annotation and biological\ninterpretation are treated as downstream consumers of the output rather than\nas benchmarked steps.\n\nThe metric implementations live in the `sprotmetrics` package\n(https://github.com/theislab/sprotmetrics); the components here are the Viash\ncontracts around them.\n",
     "info" : {
-      "image" : "thumbnail.svg"
+      "image" : "thumbnail.svg",
+      "test_resources" : [
+        {
+          "path" : "lamin://openproblems-bio/openproblems-staging/collection/A6TUSDOHUtWUcMgC0000",
+          "dest" : "resources_test/task_spatial_proteomics_preprocessing/exemplar_001",
+          "strip_prefix" : "resources_test/task_spatial_proteomics_preprocessing/exemplar_001/"
+        }
+      ]
     },
     "repositories" : [
       {
