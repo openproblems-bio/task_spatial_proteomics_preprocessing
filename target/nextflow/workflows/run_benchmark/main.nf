@@ -3258,7 +3258,8 @@ meta = [
           "default" : [
             "no_image_correction",
             "basic_image_correction",
-            "flatfield_image_correction"
+            "flatfield_image_correction",
+            "clahe_image_correction"
           ],
           "required" : false,
           "direction" : "input",
@@ -3450,6 +3451,12 @@ meta = [
     },
     {
       "name" : "methods_image_correction/flatfield_image_correction",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods_image_correction/clahe_image_correction",
       "repository" : {
         "type" : "local"
       }
@@ -3649,7 +3656,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "9fb2c8866b9b5e39b6ddbc2ae4640afc1469babc",
+    "git_commit" : "8901cda7daedb16038109c4aa75ba17c29fcdc91",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3726,6 +3733,7 @@ include { extract_uns_metadata } from "${meta.root_dir}/dependencies/github/open
 include { no_image_correction } from "${meta.resources_dir}/../../../nextflow/methods_image_correction/no_image_correction/main.nf"
 include { basic_image_correction } from "${meta.resources_dir}/../../../nextflow/methods_image_correction/basic_image_correction/main.nf"
 include { flatfield_image_correction } from "${meta.resources_dir}/../../../nextflow/methods_image_correction/flatfield_image_correction/main.nf"
+include { clahe_image_correction } from "${meta.resources_dir}/../../../nextflow/methods_image_correction/clahe_image_correction/main.nf"
 include { basic_threshold_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/basic_threshold_segmentation/main.nf"
 include { watershed_expand_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/watershed_expand_segmentation/main.nf"
 include { reference_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/reference_segmentation/main.nf"
@@ -3827,7 +3835,8 @@ workflow run_wf {
   corr_methods = [
     no_image_correction,
     basic_image_correction,
-    flatfield_image_correction
+    flatfield_image_correction,
+    clahe_image_correction
   ]
 
   corr_ch = init_ch

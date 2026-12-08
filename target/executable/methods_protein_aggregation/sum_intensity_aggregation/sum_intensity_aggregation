@@ -449,9 +449,9 @@ RUN pip install --upgrade pip && \
   pip install --upgrade --no-cache-dir "numpy" "pandas" "anndata>=0.12.0,<0.13" "scikit-image"
 
 LABEL org.opencontainers.image.description="Companion container for running component methods_protein_aggregation sum_intensity_aggregation"
-LABEL org.opencontainers.image.created="2026-12-08T14:35:26Z"
+LABEL org.opencontainers.image.created="2026-12-08T16:30:58Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
-LABEL org.opencontainers.image.revision="9fb2c8866b9b5e39b6ddbc2ae4640afc1469babc"
+LABEL org.opencontainers.image.revision="8901cda7daedb16038109c4aa75ba17c29fcdc91"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
