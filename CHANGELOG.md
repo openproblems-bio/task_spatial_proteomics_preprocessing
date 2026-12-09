@@ -252,7 +252,9 @@ carried across.
   its dtype and its place in the slide. Channel names are normalised, the
   metadata is added and the source artifact is recorded as the run's input.
   First datasets: OMAP-10 and OMAP-21 palatine tonsil and OMAP-23 appendix
-  (MACSima).
+  (MACSima), and four normal bone marrow samples of Bandyopadhyay et al. 2024
+  (PhenoCycler-Fusion, 54 channels), which keep the authors' Mesmer mask as
+  reference labels.
 * `scripts/create_test_resources/exemplar_001.py` crops the stored exemplar-001
   dataset to 512 px and runs the default method of each step on it, plus the
   `segmentation_quality` metric. Its outputs, one example of every file format
@@ -310,7 +312,7 @@ carried across.
 
 ### Known gaps
 
-* exemplar-001, the three `from_lamin.yaml` datasets and the exemplar-001 test
+* exemplar-001, the seven `from_lamin.yaml` datasets and the exemplar-001 test
   resource collection (pinned in `_viash.yaml`) are stored in LaminDB. MIBI
   TONIC is not yet: it needs its panel and pixel size. The component tests
   still build synthetic fixtures; none reads the synced test resources yet.

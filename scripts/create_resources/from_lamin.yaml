@@ -95,3 +95,119 @@ datasets:
       segmentation_nuclear_markers: DAPI
       membrane_markers: CD45RB,CD326
       exclusive_pairs: CD3:CD20_Cytoplasmic,CD326:CD3,CD326:CD20_Cytoplasmic
+
+  # Bandyopadhyay et al., Cell 2024: normal human bone marrow, PhenoCycler-Fusion (CODEX),
+  # 54 channels, uploaded whole-slide with the authors' Mesmer mask. All four samples share
+  # one panel. One DAPI only, so the replicate metrics stay NaN.
+
+  - id: bandyopadhyay2024_bone_marrow_h27
+    source: jB4yNSI5O3RUaPeX0000  # hackathon/spatial_proteomics_preprocessing/bandyopadhyay2024_H27.spatialdata.zarr
+    image_element: image
+    labels_element: cell
+    crop: 2048
+    window_marker: DAPI
+    pixel_size_um: 0.506944
+    attrs:
+      dataset_id: bandyopadhyay2024_bone_marrow_h27
+      dataset_name: Bandyopadhyay 2024 bone marrow H27 (PhenoCycler-Fusion)
+      dataset_summary: PhenoCycler-Fusion (CODEX) image of normal human bone marrow, sample H27, 53 antibodies plus DAPI, with the authors' Mesmer whole-cell mask, 2048 px crop.
+      dataset_description: >-
+        Sample H27 of the normal human bone marrow atlas of Bandyopadhyay et al., Cell 2024
+        (doi 10.1016/j.cell.2024.04.013): Akoya PhenoCycler-Fusion (CODEX), 53 antibody channels
+        plus DAPI, uint8, 0.506944 um per pixel. The image is the instrument's whole-slide QPTIFF
+        (Fusion 1.0.5: stitched, cycles registered, autofluorescence subtracted), without any
+        intensity transform. Cropped from the 15840 x 16320 px slide to the 2048 x 2048 px window with
+        the most DAPI signal. Reference labels are the authors' Mesmer whole-cell mask (66,649
+        cells on the whole slide), cropped to the same window.
+      dataset_organism: homo_sapiens
+      dataset_url: https://doi.org/10.25452/figshare.plus.c.7174914
+      segmentation_source: author
+    panel:
+      nuclear_markers: DAPI
+      segmentation_nuclear_markers: DAPI
+      membrane_markers: NAKATPASE,CD45
+      exclusive_pairs: CD3e:CD19,CD3e:MPO,CD19:MPO,CD3e:CD68
+
+  - id: bandyopadhyay2024_bone_marrow_h32
+    source: VD9oiaJ0mSQeXbnA0000  # hackathon/spatial_proteomics_preprocessing/bandyopadhyay2024_H32.spatialdata.zarr
+    image_element: image
+    labels_element: cell
+    crop: 2048
+    window_marker: DAPI
+    pixel_size_um: 0.506944
+    attrs:
+      dataset_id: bandyopadhyay2024_bone_marrow_h32
+      dataset_name: Bandyopadhyay 2024 bone marrow H32 (PhenoCycler-Fusion)
+      dataset_summary: PhenoCycler-Fusion (CODEX) image of normal human bone marrow, sample H32, 53 antibodies plus DAPI, with the authors' Mesmer whole-cell mask, 2048 px crop.
+      dataset_description: >-
+        Sample H32 of the normal human bone marrow atlas of Bandyopadhyay et al., Cell 2024
+        (doi 10.1016/j.cell.2024.04.013): Akoya PhenoCycler-Fusion (CODEX), 53 antibody channels
+        plus DAPI, uint8, 0.506944 um per pixel. The image is the instrument's whole-slide QPTIFF
+        (Fusion 1.0.5: stitched, cycles registered, autofluorescence subtracted), without any
+        intensity transform. Cropped from the 18000 x 17280 px slide to the 2048 x 2048 px window with
+        the most DAPI signal. Reference labels are the authors' Mesmer whole-cell mask (42,885
+        cells on the whole slide), cropped to the same window.
+      dataset_organism: homo_sapiens
+      dataset_url: https://doi.org/10.25452/figshare.plus.c.7174914
+      segmentation_source: author
+    panel:
+      nuclear_markers: DAPI
+      segmentation_nuclear_markers: DAPI
+      membrane_markers: NAKATPASE,CD45
+      exclusive_pairs: CD3e:CD19,CD3e:MPO,CD19:MPO,CD3e:CD68
+
+  - id: bandyopadhyay2024_bone_marrow_h36
+    source: ExHrC9WloxbbJUQd0000  # hackathon/spatial_proteomics_preprocessing/bandyopadhyay2024_H36.spatialdata.zarr
+    image_element: image
+    labels_element: cell
+    crop: 2048
+    window_marker: DAPI
+    pixel_size_um: 0.506944
+    attrs:
+      dataset_id: bandyopadhyay2024_bone_marrow_h36
+      dataset_name: Bandyopadhyay 2024 bone marrow H36 (PhenoCycler-Fusion)
+      dataset_summary: PhenoCycler-Fusion (CODEX) image of normal human bone marrow, sample H36, 53 antibodies plus DAPI, with the authors' Mesmer whole-cell mask, 2048 px crop.
+      dataset_description: >-
+        Sample H36 of the normal human bone marrow atlas of Bandyopadhyay et al., Cell 2024
+        (doi 10.1016/j.cell.2024.04.013): Akoya PhenoCycler-Fusion (CODEX), 53 antibody channels
+        plus DAPI, uint8, 0.506944 um per pixel. The image is the instrument's whole-slide QPTIFF
+        (Fusion 1.0.5: stitched, cycles registered, autofluorescence subtracted), without any
+        intensity transform. Cropped from the 10080 x 11520 px slide to the 2048 x 2048 px window with
+        the most DAPI signal. Reference labels are the authors' Mesmer whole-cell mask (74,978
+        cells on the whole slide), cropped to the same window.
+      dataset_organism: homo_sapiens
+      dataset_url: https://doi.org/10.25452/figshare.plus.c.7174914
+      segmentation_source: author
+    panel:
+      nuclear_markers: DAPI
+      segmentation_nuclear_markers: DAPI
+      membrane_markers: NAKATPASE,CD45
+      exclusive_pairs: CD3e:CD19,CD3e:MPO,CD19:MPO,CD3e:CD68
+
+  - id: bandyopadhyay2024_bone_marrow_h39
+    source: 8bB9aSQmZliTIsXu0000  # hackathon/spatial_proteomics_preprocessing/bandyopadhyay2024_H39.spatialdata.zarr
+    image_element: image
+    labels_element: cell
+    crop: 2048
+    window_marker: DAPI
+    pixel_size_um: 0.506944
+    attrs:
+      dataset_id: bandyopadhyay2024_bone_marrow_h39
+      dataset_name: Bandyopadhyay 2024 bone marrow H39 (PhenoCycler-Fusion)
+      dataset_summary: PhenoCycler-Fusion (CODEX) image of normal human bone marrow, sample H39, 53 antibodies plus DAPI, with the authors' Mesmer whole-cell mask, 2048 px crop.
+      dataset_description: >-
+        Sample H39 of the normal human bone marrow atlas of Bandyopadhyay et al., Cell 2024
+        (doi 10.1016/j.cell.2024.04.013): Akoya PhenoCycler-Fusion (CODEX), 53 antibody channels
+        plus DAPI, uint8, 0.506944 um per pixel. The image is the instrument's whole-slide QPTIFF
+        (Fusion 1.0.5: stitched, cycles registered, autofluorescence subtracted), without any
+        intensity transform. Cropped from the 15840 x 16320 px slide to the 2048 x 2048 px window with
+        the most DAPI signal. Reference labels are the authors' Mesmer whole-cell mask (37,951
+        cells on the whole slide), cropped to the same window.
+      dataset_organism: homo_sapiens
+      dataset_url: https://doi.org/10.25452/figshare.plus.c.7174914
+      segmentation_source: author
+    panel:
+      nuclear_markers: DAPI
+      segmentation_nuclear_markers: DAPI
+      membrane_markers: NAKATPASE,CD45
+      exclusive_pairs: CD3e:CD19,CD3e:MPO,CD19:MPO,CD3e:CD68

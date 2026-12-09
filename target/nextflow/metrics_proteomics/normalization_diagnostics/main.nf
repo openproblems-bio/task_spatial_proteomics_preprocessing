@@ -3370,7 +3370,7 @@ meta = [
     "engine" : "docker|native",
     "output" : "target/nextflow/metrics_proteomics/normalization_diagnostics",
     "viash_version" : "0.9.7",
-    "git_commit" : "8c55fe28c37332fc20eab44302a0f5aa37e613a6",
+    "git_commit" : "291f413980dafdc2d13ab2dab9da045676c9374b",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {

@@ -757,6 +757,69 @@ datasets:
   ground_truth: Author masks and cell coordinates
   detail: Converted from SpatialData DB with sddb_to_dataset.py; centroids verified (2002/2002 cells)
   owner: null
+- id: omap10-tonsil-macsima
+  group: full_panel
+  name: OMAP-10 palatine tonsil (MACSima)
+  status: in_benchmark
+  platform: MACSima
+  ground_truth: None
+  detail: from_lamin.yaml, artifact lrzAP7bpBrAXmzvf; 2048 px crop, 29 antibodies plus 2 DAPI cycles, 0.17 um/px
+  link: https://lamin.ai/openproblems-bio/openproblems-staging/artifact/lrzAP7bpBrAXmzvf0000
+  owner: null
+- id: omap21-tonsil-macsima
+  group: full_panel
+  name: OMAP-21 palatine tonsil, FFPE (MACSima)
+  status: in_benchmark
+  platform: MACSima
+  ground_truth: None
+  detail: from_lamin.yaml, artifact tvfAKRVp06cRziKq; 2048 px crop, 47 antibodies plus 2 DAPI cycles, 0.17 um/px
+  link: https://lamin.ai/openproblems-bio/openproblems-staging/artifact/tvfAKRVp06cRziKq0000
+  owner: null
+- id: omap23-appendix-macsima
+  group: full_panel
+  name: OMAP-23 vermiform appendix, FFPE (MACSima)
+  status: in_benchmark
+  platform: MACSima
+  ground_truth: None
+  detail: from_lamin.yaml, artifact ULBBEGzFbrOQ7gOE; 2048 px crop, 27 antibodies plus DAPI, 0.17 um/px
+  link: https://lamin.ai/openproblems-bio/openproblems-staging/artifact/ULBBEGzFbrOQ7gOE0000
+  owner: null
+- id: bandyopadhyay-2024-bone-marrow-h27
+  group: full_panel
+  name: Bandyopadhyay 2024 bone marrow H27
+  status: in_benchmark
+  platform: PhenoCycler-Fusion (CODEX)
+  ground_truth: Author Mesmer masks (not ground truth); cell types in the source store, not carried over
+  detail: from_lamin.yaml, artifact Xpo5SD2nNsLgXFpW; 2048 px crop, 53 antibodies plus DAPI, 0.507 um/px
+  link: https://lamin.ai/openproblems-bio/openproblems-staging/artifact/Xpo5SD2nNsLgXFpW0000
+  owner: null
+- id: bandyopadhyay-2024-bone-marrow-h32
+  group: full_panel
+  name: Bandyopadhyay 2024 bone marrow H32
+  status: in_benchmark
+  platform: PhenoCycler-Fusion (CODEX)
+  ground_truth: Author Mesmer masks (not ground truth); cell types in the source store, not carried over
+  detail: from_lamin.yaml, artifact XLNKBWaKcWnOUOfg; 2048 px crop, 53 antibodies plus DAPI, 0.507 um/px
+  link: https://lamin.ai/openproblems-bio/openproblems-staging/artifact/XLNKBWaKcWnOUOfg0000
+  owner: null
+- id: bandyopadhyay-2024-bone-marrow-h36
+  group: full_panel
+  name: Bandyopadhyay 2024 bone marrow H36
+  status: in_benchmark
+  platform: PhenoCycler-Fusion (CODEX)
+  ground_truth: Author Mesmer masks (not ground truth); cell types in the source store, not carried over
+  detail: from_lamin.yaml, artifact ixHrLnQTTMnnDsUG; 2048 px crop, 53 antibodies plus DAPI, 0.507 um/px
+  link: https://lamin.ai/openproblems-bio/openproblems-staging/artifact/ixHrLnQTTMnnDsUG0000
+  owner: null
+- id: bandyopadhyay-2024-bone-marrow-h39
+  group: full_panel
+  name: Bandyopadhyay 2024 bone marrow H39
+  status: in_benchmark
+  platform: PhenoCycler-Fusion (CODEX)
+  ground_truth: Author Mesmer masks (not ground truth); cell types in the source store, not carried over
+  detail: from_lamin.yaml, artifact cC5SVGqrni2z3qd6; 2048 px crop, 53 antibodies plus DAPI, 0.507 um/px
+  link: https://lamin.ai/openproblems-bio/openproblems-staging/artifact/cC5SVGqrni2z3qd60000
+  owner: null
 - id: steinbock-io-spatialdata-sandbox
   group: full_panel
   name: steinbock_io (spatialdata sandbox)
