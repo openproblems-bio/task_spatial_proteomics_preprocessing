@@ -449,9 +449,9 @@ RUN pip install --upgrade pip && \
   pip install --upgrade --no-cache-dir "anndata>=0.12.0,<0.13" "numpy" "scipy"
 
 LABEL org.opencontainers.image.description="Companion container for running component methods_proteomics_normalization log_zscore_normalization"
-LABEL org.opencontainers.image.created="2026-12-09T13:21:24Z"
+LABEL org.opencontainers.image.created="2026-12-09T13:25:04Z"
 LABEL org.opencontainers.image.source="https://github.com/scverse/scanpy"
-LABEL org.opencontainers.image.revision="19dff487330d16e3da66c2b81ace053332ef9b74"
+LABEL org.opencontainers.image.revision="c1f537049c6f7807a61698223e3eb8f439b3ff52"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

@@ -3678,7 +3678,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "19dff487330d16e3da66c2b81ace053332ef9b74",
+    "git_commit" : "c1f537049c6f7807a61698223e3eb8f439b3ff52",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
