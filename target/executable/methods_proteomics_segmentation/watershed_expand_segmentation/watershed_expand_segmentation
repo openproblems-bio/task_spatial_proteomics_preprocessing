@@ -449,9 +449,9 @@ RUN pip install --upgrade pip && \
   pip install --upgrade --no-cache-dir "numpy" "scipy" "scikit-image"
 
 LABEL org.opencontainers.image.description="Companion container for running component methods_proteomics_segmentation watershed_expand_segmentation"
-LABEL org.opencontainers.image.created="2026-12-09T11:31:34Z"
+LABEL org.opencontainers.image.created="2026-12-09T13:21:25Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
-LABEL org.opencontainers.image.revision="3503eb4f5dc5d596155d797a34e88d4d3a64965c"
+LABEL org.opencontainers.image.revision="19dff487330d16e3da66c2b81ace053332ef9b74"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

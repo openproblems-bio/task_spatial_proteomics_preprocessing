@@ -450,9 +450,9 @@ RUN pip install --upgrade pip && \
 
 RUN python -c "from cellpose import models; [models.Cellpose(gpu=False, model_type=m) for m in ['cyto','nuclei','cyto2','cyto3']]"
 LABEL org.opencontainers.image.description="Companion container for running component methods_proteomics_segmentation cellpose_segmentation"
-LABEL org.opencontainers.image.created="2026-12-09T11:31:33Z"
+LABEL org.opencontainers.image.created="2026-12-09T13:21:26Z"
 LABEL org.opencontainers.image.source="https://github.com/mouseland/cellpose"
-LABEL org.opencontainers.image.revision="3503eb4f5dc5d596155d797a34e88d4d3a64965c"
+LABEL org.opencontainers.image.revision="19dff487330d16e3da66c2b81ace053332ef9b74"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER
