@@ -28,7 +28,7 @@ Datasets: 9 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 51 
 
 | Status | Method | Priority | Source | Owner | Notes |
 |---|---|---|---|---|---|
-| 🚧 In progress | Panel config per dataset | T1 | to write |  | Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size, set in each dataset script (from_lamin.yaml, exemplar_001.py). Missing: TONIC panel, expected compartment per marker |
+| 🚧 In progress | Panel config per dataset | T1 | to write |  | Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size, set in each dataset script (from_lamin.yaml, exemplar_001.py); marker_compartments key accepted. Missing: TONIC panel, compartments filled in for any dataset |
 | 🚧 In progress | Test resources on LaminDB | T1 | to write: `scripts/create_test_resources/exemplar_001.py` |  | Done: exemplar_001 collection A6TUSDOHUtWUcMgC pinned in _viash.yaml and synced in CI. Missing: component tests still build synthetic fixtures; none reads the synced resources |
 | ⬜ To do | Benchmark launch on Seqera (de.NBI) | T1 | copy from openproblems: `common/helper_functions/lamin_helpers.py (launch)` |  | run_*_seqeracloud.sh still exit 1 and point at S3. Switch to lamin_helpers.launch() with lamin:// inputs; needs the workspace secret LAMIN_BOT_API_KEY from the OpenProblems admins |
 | ⬜ To do | Panel stored with each dataset | T1 | to write |  | Panels and pixel size reach run_benchmark only through state.yaml files written next to the local copy (git-ignored, not in LaminDB). Store them with the dataset so a run elsewhere needs no rerun of the scripts |

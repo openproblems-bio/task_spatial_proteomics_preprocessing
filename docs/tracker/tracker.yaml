@@ -43,7 +43,7 @@ methods:
   status: in_progress
   priority: T1
   source: new
-  detail: 'Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size, set in each dataset script (from_lamin.yaml, exemplar_001.py). Missing: TONIC panel, expected compartment per marker'
+  detail: 'Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size, set in each dataset script (from_lamin.yaml, exemplar_001.py); marker_compartments key accepted. Missing: TONIC panel, compartments filled in for any dataset'
   owner: null
 - id: panel-stored-with-dataset
   stage: infrastructure
