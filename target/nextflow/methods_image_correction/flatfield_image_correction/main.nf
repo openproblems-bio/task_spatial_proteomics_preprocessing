@@ -3275,7 +3275,7 @@ meta = [
     "engine" : "docker|native",
     "output" : "target/nextflow/methods_image_correction/flatfield_image_correction",
     "viash_version" : "0.9.7",
-    "git_commit" : "291f413980dafdc2d13ab2dab9da045676c9374b",
+    "git_commit" : "b005fb978ac21cb36979bdf4172a3f82d2dda348",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {

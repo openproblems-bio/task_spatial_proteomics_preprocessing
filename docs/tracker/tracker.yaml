@@ -43,24 +43,41 @@ methods:
   status: in_progress
   priority: T1
   source: new
-  detail: 'Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size. Missing: TONIC panel, expected compartment per marker'
+  detail: 'Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size, set in each dataset script (from_lamin.yaml, exemplar_001.py). Missing: TONIC panel, expected compartment per marker'
+  owner: null
+- id: panel-stored-with-dataset
+  stage: infrastructure
+  name: Panel stored with each dataset
+  status: todo
+  priority: T1
+  source: new
+  detail: Panels and pixel size reach run_benchmark only through state.yaml files written next to the local copy (git-ignored, not in LaminDB). Store them with the dataset so a run elsewhere needs no rerun of the scripts
   owner: null
 - id: process-datasets-workflow
   stage: infrastructure
   name: process_datasets workflow
-  status: todo
+  status: skipped
   priority: T1
   source: new
-  detail: Write dataset metadata into the store; known gap in CHANGELOG
+  detail: Not written; the scripts in scripts/create_resources/ build, check and store each dataset with its dataset_* attrs, and run_benchmark reads those attrs into dataset_uns.yaml (CHANGELOG known gaps)
   owner: null
-- id: test-resources-on-s3
+- id: test-resources-on-lamindb
   stage: infrastructure
-  name: Test resources on S3
-  status: todo
+  name: Test resources on LaminDB
+  status: in_progress
   priority: T1
   source: new
-  from: s3://openproblems-data/resources_test/
-  detail: Upload exemplar_001 crop so CI can run the workflow test
+  from: scripts/create_test_resources/exemplar_001.py
+  detail: 'Done: exemplar_001 collection A6TUSDOHUtWUcMgC pinned in _viash.yaml and synced in CI. Missing: component tests still build synthetic fixtures; none reads the synced resources'
+  owner: null
+- id: seqera-launch
+  stage: infrastructure
+  name: Benchmark launch on Seqera (de.NBI)
+  status: todo
+  priority: T1
+  source: copy
+  from: common/helper_functions/lamin_helpers.py (launch)
+  detail: run_*_seqeracloud.sh still exit 1 and point at S3. Switch to lamin_helpers.launch() with lamin:// inputs; needs the workspace secret LAMIN_BOT_API_KEY from the OpenProblems admins
   owner: null
 - id: no-image-correction
   stage: image_correction

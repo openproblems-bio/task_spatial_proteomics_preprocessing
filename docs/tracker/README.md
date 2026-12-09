@@ -12,7 +12,7 @@ To change anything, edit [`tracker.yaml`](tracker.yaml) in a pull request and ru
 
 | Stage | Progress | Done | In progress | To do | Skipped |
 |---|---|--:|--:|--:|--:|
-| [Infrastructure](#infrastructure) | `████████▒▒▒▒░░░░░░░░` | 2 | 1 | 2 | 0 |
+| [Infrastructure](#infrastructure) | `███████▒▒▒▒▒▒▒░░░░░░` | 2 | 2 | 2 | 1 |
 | [Image correction](#image-correction) | `████░░░░░░░░░░░░░░░░` | 3 | 0 | 12 | 2 |
 | [Segmentation](#segmentation) | `██████████░░░░░░░░░░` | 7 | 0 | 7 | 4 |
 | [Controls](#controls) | `██████████░░░░░░░░░░` | 2 | 0 | 2 | 0 |
@@ -28,11 +28,13 @@ Datasets: 9 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 43 
 
 | Status | Method | Priority | Source | Owner | Notes |
 |---|---|---|---|---|---|
-| 🚧 In progress | Panel config per dataset | T1 | to write |  | Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size. Missing: TONIC panel, expected compartment per marker |
-| ⬜ To do | process_datasets workflow | T1 | to write |  | Write dataset metadata into the store; known gap in CHANGELOG |
-| ⬜ To do | Test resources on S3 | T1 | to write: `s3://openproblems-data/resources_test/` |  | Upload exemplar_001 crop so CI can run the workflow test |
+| 🚧 In progress | Panel config per dataset | T1 | to write |  | Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size, set in each dataset script (from_lamin.yaml, exemplar_001.py). Missing: TONIC panel, expected compartment per marker |
+| 🚧 In progress | Test resources on LaminDB | T1 | to write: `scripts/create_test_resources/exemplar_001.py` |  | Done: exemplar_001 collection A6TUSDOHUtWUcMgC pinned in _viash.yaml and synced in CI. Missing: component tests still build synthetic fixtures; none reads the synced resources |
+| ⬜ To do | Benchmark launch on Seqera (de.NBI) | T1 | copy from openproblems: `common/helper_functions/lamin_helpers.py (launch)` |  | run_*_seqeracloud.sh still exit 1 and point at S3. Switch to lamin_helpers.launch() with lamin:// inputs; needs the workspace secret LAMIN_BOT_API_KEY from the OpenProblems admins |
+| ⬜ To do | Panel stored with each dataset | T1 | to write |  | Panels and pixel size reach run_benchmark only through state.yaml files written next to the local copy (git-ignored, not in LaminDB). Store them with the dataset so a run elsewhere needs no rerun of the scripts |
 | ✅ Done | Nucleus mask output | T1 | to write: `src/api/comp_method_proteomics_segmentation.yaml` |  | --output_nucleus_labels, carried in the workflow state; no metric reads it yet |
 | ✅ Done | Pixel size for segmentation | T1 | to write: `src/api/comp_method_proteomics_segmentation.yaml` |  | --pixel_size_um from each state.yaml; Cellpose diameters in µm. StarDist and the watershed methods still take pixels |
+| ⛔ Skipped | process_datasets workflow | T1 | to write |  | Not written; the scripts in scripts/create_resources/ build, check and store each dataset with its dataset_* attrs, and run_benchmark reads those attrs into dataset_uns.yaml (CHANGELOG known gaps) |
 
 ### Image correction
 
