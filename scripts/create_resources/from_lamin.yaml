@@ -19,8 +19,9 @@
 #   panel            run_benchmark's panel arguments for this dataset, written to its state.yaml:
 #                    nuclear_markers (replicate stains of one nuclear target, for the replicate
 #                    metrics), segmentation_nuclear_markers, membrane_markers, exclusive_pairs
-#                    (lineage markers no cell should co-express). Names are checked against
-#                    the image's channels.
+#                    (lineage markers no cell should co-express), marker_compartments
+#                    (MARKER:nuclear|cytoplasmic|membrane, scored against the nucleus mask).
+#                    Names are checked against the image's channels.
 
 datasets:
   - id: omap10_tonsil_macsima

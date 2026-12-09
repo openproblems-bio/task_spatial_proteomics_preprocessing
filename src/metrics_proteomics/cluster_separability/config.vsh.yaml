@@ -1,0 +1,90 @@
+__merge__: /src/api/comp_metric_proteomics_cluster_separability.yaml
+name: cluster_separability
+label: Cluster separability metrics
+summary: Separability of annotated cell types and stability of an unsupervised clustering
+description: "Two views of whether preprocessing preserved the cell populations.\n\n- `silhouette_cell_type`\
+  \ - silhouette score of the annotated cell types in\n  marker space. Higher is better. Needs `obs['cell_type']`,\
+  \ which no step of\n  the pipeline produces, so it is NaN unless a dataset supplies annotations.\n-\
+  \ `clustering_stability` - mean adjusted Rand index between k-means\n  clusterings of overlapping 80%\
+  \ subsamples. Needs no annotation. Higher is\n  better. The most expensive metric in the benchmark:\
+  \ it clusters\n  `n_resamples` times.\n"
+resources:
+- type: python_script
+  path: script.py
+- path: /src/utils/metric_annotations.py
+engines:
+- type: docker
+  image: openproblems/base_python:1
+  setup:
+  - type: python
+    pypi:
+    - sprotmetrics==0.1.0
+    - anndata>=0.12.0,<0.13
+- type: native
+runners:
+- type: executable
+- type: nextflow
+info:
+  metrics:
+  - name: silhouette_cell_type
+    label: Cluster separability of annotated cell types
+    summary: Silhouette score of annotated cell types in marker space.
+    description: "Silhouette score of annotated cell types in marker space.\n\n    Preprocessing that\
+      \ preserves biology should leave cell types separable.\n    Returns NaN where the score is undefined\
+      \ -- no annotation, or fewer than two\n    labels surviving the subsample -- rather than a number\
+      \ that looks like one."
+    references: {}
+    links:
+      repository: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing
+      docs: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing#readme
+    min: -1
+    max: 1
+    maximize: true
+  - name: silhouette_cell_type_qc_pass
+    label: Cluster separability of annotated cell types
+    summary: Silhouette score of annotated cell types in marker space.
+    description: "Silhouette score of annotated cell types in marker space.\n\n    Preprocessing that\
+      \ preserves biology should leave cell types separable.\n    Returns NaN where the score is undefined\
+      \ -- no annotation, or fewer than two\n    labels surviving the subsample -- rather than a number\
+      \ that looks like one."
+    references: {}
+    links:
+      repository: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing
+      docs: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing#readme
+    min: -1
+    max: 1
+    maximize: true
+  - name: clustering_stability
+    label: Stability of clustering under resampling
+    summary: Mean agreement between clusterings of overlapping subsamples.
+    description: "Mean agreement between clusterings of overlapping subsamples.\n\n    Needs no annotation,\
+      \ which is what makes it usable here. Bruhns et al. (2025)\n    calibrate how downstream clustering\
+      \ degrades as segmentation quality falls,\n    so an observed value can in principle be read back\
+      \ as an implied segmentation\n    F1 -- as close to a reference comparison as one gets without reference\
+      \ masks.\n\n    The most expensive metric in the package: it clusters `n_resamples` times."
+    references:
+      doi:
+      - 10.1371/journal.pcbi.1013350
+    links:
+      repository: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing
+      docs: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing#readme
+    min: 0
+    max: 1
+    maximize: true
+  - name: clustering_stability_qc_pass
+    label: Stability of clustering under resampling
+    summary: Mean agreement between clusterings of overlapping subsamples.
+    description: "Mean agreement between clusterings of overlapping subsamples.\n\n    Needs no annotation,\
+      \ which is what makes it usable here. Bruhns et al. (2025)\n    calibrate how downstream clustering\
+      \ degrades as segmentation quality falls,\n    so an observed value can in principle be read back\
+      \ as an implied segmentation\n    F1 -- as close to a reference comparison as one gets without reference\
+      \ masks.\n\n    The most expensive metric in the package: it clusters `n_resamples` times."
+    references:
+      doi:
+      - 10.1371/journal.pcbi.1013350
+    links:
+      repository: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing
+      docs: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing#readme
+    min: 0
+    max: 1
+    maximize: true

@@ -1,8 +1,10 @@
 """Reference-free segmentation quality. Thin wrapper over `sprotmetrics`.
 
-The five metrics come from two places in the library: panel-knowledge checks,
-and `spillover_ratio`, which needs centroids instead. The split is an internal
-detail of the package; the ids and their order here are unchanged.
+The first five metrics come from two places in the library: panel-knowledge
+checks, and `spillover_ratio`, which needs centroids instead. The tile CVs,
+registered in the same family but not part of its family function in
+sprotmetrics 0.1.0, also need centroids: they ask whether one region of the
+crop is systematically brighter, which is what flat-field correction removes.
 """
 
 import argparse
@@ -29,11 +31,12 @@ def run(par: dict):
     n_neighbors = int(par.get("n_neighbors", 6))
     max_cells = int(par.get("max_cells", 5000))
     random_state = int(par.get("random_state", 0))
+    n_tiles = int(par.get("n_tiles", 4))
     nuclear_markers = _clean(par.get("nuclear_markers"))
     exclusive_pairs = _clean(par.get("exclusive_pairs"))
 
     adata = ad.read_h5ad(par["input"])
-    scores = spm.segmentation_quality(
+    family = spm.segmentation_quality(
         adata,
         layer=layer,
         nuclear_markers=nuclear_markers,
@@ -44,6 +47,14 @@ def run(par: dict):
         qc_variants=True,
         qc_column=QC_COLUMN,
     )
+
+    def tiles(rows):
+        summary = finite_summary(spm.tile_cv(adata, layer=layer, n_tiles=n_tiles, subset=rows), "median", "max")
+        return {"median_tile_cv": summary["median"], "max_tile_cv": summary["max"]}
+
+    base, over_qc = split_qc(family)
+    extra_base, extra_qc = split_qc(qc_variants(tiles, adata, QC_COLUMN))
+    scores = {**base, **extra_base, **over_qc, **extra_qc}
 
     markers = [str(m) for m in adata.var_names]
     resolved_nuclear = [markers[i] for i in spm.resolve_nuclear_markers(markers, nuclear_markers)]
@@ -61,6 +72,7 @@ def run(par: dict):
             "nuclear_markers": np.array(resolved_nuclear, dtype=object),
             "exclusive_pairs": np.array(resolved_pairs, dtype=object),
             "n_neighbors": n_neighbors,
+            "n_tiles": n_tiles,
             "qc_column": QC_COLUMN,
         }
     )
@@ -76,6 +88,7 @@ par = {
     "n_neighbors": 6,
     "max_cells": 5000,
     "random_state": 0,
+    "n_tiles": 4,
     "output": "metrics_segmentation_quality.h5ad",
 }
 meta = {"name": "segmentation_quality", "resources_dir": "src/utils"}
@@ -85,7 +98,7 @@ meta = {"name": "segmentation_quality", "resources_dir": "src/utils"}
 # here rather than at the top because `meta` -- the only location both the
 # executable and the nextflow runner provide -- is defined by the block above.
 sys.path.insert(0, meta["resources_dir"])
-from metric_annotations import score_uns  # noqa: E402
+from metric_annotations import finite_summary, qc_variants, score_uns, split_qc  # noqa: E402
 
 
 def main():
@@ -97,6 +110,7 @@ def main():
     ap.add_argument("--n_neighbors", type=int, default=6)
     ap.add_argument("--max_cells", type=int, default=5000)
     ap.add_argument("--random_state", type=int, default=0)
+    ap.add_argument("--n_tiles", type=int, default=4)
     ap.add_argument("--output", required=True)
     run(vars(ap.parse_args()))
 

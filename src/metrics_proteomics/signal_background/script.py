@@ -4,6 +4,16 @@ The only metric component that reads pixels rather than the cell table. The
 expensive pass over the image is `sprotmetrics.cell_pixel_stats`, done once
 here so the reported thresholds and object counts describe the same pass the
 metrics were computed from.
+
+Two metrics registered in the family but not part of its family function in
+sprotmetrics 0.1.0 are computed from the same pass:
+
+- `nuclear_signal_containment`: the share of the nuclear channels' total
+  signal that falls inside a mask. The only metric that sees cells the
+  segmentation missed entirely, which are simply absent from the cell table.
+- `median/max_signal_drop_on_aggregation`: among cells with positive pixels
+  for a marker, the share whose aggregated value is zero. Needs the cell table,
+  so it is NaN without `--input_qc`.
 """
 
 import argparse
@@ -17,6 +27,41 @@ from sprotmetrics._signal import qc_mask_from_table, signal_background_from_stat
 
 
 QC_COLUMN = "passed_QC"
+
+
+def _clean(value):
+    """Treat Viash's 'null' placeholder as absent."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    return None if text.lower() in {"", "null", "none"} else text
+
+
+def nuclear_containment(stats, nuclear_markers, cells=None) -> float:
+    """Share of the nuclear channels' signal inside the masks of `cells` (all cells when None).
+
+    Over all cells this is `sprotmetrics.nuclear_signal_containment`. Its
+    `_qc_pass` variant cannot come from `stats.subset`, since the inside sum is
+    image-level, so it sums the QC-passing cells' own pixels instead.
+    """
+    if cells is None:
+        return spm.nuclear_signal_containment(stats, nuclear_markers)
+    idx = spm.resolve_nuclear_markers(list(stats.markers), nuclear_markers)
+    total = float(stats.total_sum[idx].sum()) if idx else 0.0
+    if total <= 0:
+        return float("nan")
+    keep = cells & stats.present
+    per_cell = stats.means[keep][:, idx] * stats.areas[keep, None]
+    return float(np.nansum(per_cell) / total)
+
+
+def drop_on_aggregation(stats, table, cells=None) -> dict:
+    if table is None:
+        return {"median_signal_drop_on_aggregation": float("nan"), "max_signal_drop_on_aggregation": float("nan")}
+    view = stats if cells is None else stats.subset(cells)
+    layer = "counts" if "counts" in table.layers else None
+    summary = finite_summary(spm.signal_drop_on_aggregation(view, table, layer=layer), "median", "max")
+    return {"median_signal_drop_on_aggregation": summary["median"], "max_signal_drop_on_aggregation": summary["max"]}
 
 
 def _load_markers(path, n_channels):
@@ -41,6 +86,7 @@ def run(par: dict):
     dilation_iterations = int(par.get("dilation_iterations", 3))
     norm_percentile = float(par.get("norm_percentile", 95.0))
     random_state = int(par.get("random_state", 0))
+    nuclear_markers = _clean(par.get("nuclear_markers"))
 
     stats = spm.cell_pixel_stats(
         image,
@@ -52,23 +98,41 @@ def run(par: dict):
 
     # QC lives in the cell table, not in the pixels, so it has to be carried
     # across by label id.
+    table = ad.read_h5ad(par["input_qc"]) if par.get("input_qc") else None
     qc_mask = None
-    if par.get("input_qc"):
-        qc_mask = qc_mask_from_table(
-            ad.read_h5ad(par["input_qc"]), stats.means.shape[0], QC_COLUMN
-        )
+    if table is not None:
+        qc_mask = qc_mask_from_table(table, stats.means.shape[0], QC_COLUMN)
     if qc_mask is None:
         qc_mask = np.zeros(stats.means.shape[0], dtype=bool)
 
-    scores = signal_background_from_stats(
+    family = signal_background_from_stats(
         stats, norm_percentile=norm_percentile, qc_mask=qc_mask
     )
+
+    def extra(cells):
+        return {
+            "nuclear_signal_containment": nuclear_containment(stats, nuclear_markers, cells),
+            **drop_on_aggregation(stats, table, cells),
+        }
+
+    extra_base = extra(None)
+    passing = qc_mask & stats.present
+    extra_qc = extra(passing) if passing.any() else dict.fromkeys(extra_base, float("nan"))
+    base, over_qc = split_qc(family)
+    scores = {
+        **base,
+        **extra_base,
+        **over_qc,
+        **{f"{k}_qc_pass": v for k, v in extra_qc.items()},
+    }
+    resolved_nuclear = [stats.markers[i] for i in spm.resolve_nuclear_markers(list(stats.markers), nuclear_markers)]
 
     out = ad.AnnData(
         uns={
             **score_uns(scores),
             "metric_group": "signal_background",
             "markers": np.array(markers, dtype=object),
+            "nuclear_markers": np.array(resolved_nuclear, dtype=object),
             "otsu_thresholds": stats.thresholds.astype(float),
             "dilation_iterations": dilation_iterations,
             "norm_percentile": norm_percentile,
@@ -86,6 +150,7 @@ par = {
     "input_labels": "segmentation_labels.npy",
     "input_markers": "corrected_markers.json",
     "input_qc": None,
+    "nuclear_markers": None,
     "dilation_iterations": 3,
     "norm_percentile": 95.0,
     "random_state": 0,
@@ -98,7 +163,7 @@ meta = {"name": "signal_background", "resources_dir": "src/utils"}
 # here rather than at the top because `meta` -- the only location both the
 # executable and the nextflow runner provide -- is defined by the block above.
 sys.path.insert(0, meta["resources_dir"])
-from metric_annotations import score_uns  # noqa: E402
+from metric_annotations import finite_summary, score_uns, split_qc  # noqa: E402
 
 
 def main():
@@ -107,6 +172,7 @@ def main():
     ap.add_argument("--input_labels", required=True)
     ap.add_argument("--input_markers", default=None)
     ap.add_argument("--input_qc", default=None)
+    ap.add_argument("--nuclear_markers", default=None)
     ap.add_argument("--dilation_iterations", type=int, default=3)
     ap.add_argument("--norm_percentile", type=float, default=95.0)
     ap.add_argument("--random_state", type=int, default=0)

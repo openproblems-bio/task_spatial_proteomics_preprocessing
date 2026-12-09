@@ -30,7 +30,17 @@ def run(par: dict):
         "coverage_threshold": coverage_threshold,
         "quantiles": (low_q, high_q),
     }
-    scores = spm.marker_distribution(adata, qc_variants=True, qc_column=QC_COLUMN, **shared)
+    family = spm.marker_distribution(adata, qc_variants=True, qc_column=QC_COLUMN, **shared)
+
+    # Not part of the family function in sprotmetrics 0.1.0, but registered in
+    # its family: can a marker still be split into positive and negative cells?
+    def bimodality(rows):
+        summary = finite_summary(spm.marker_bimodality(adata, layer=layer, subset=rows), "median", "min")
+        return {"median_marker_bimodality": summary["median"], "min_marker_bimodality": summary["min"]}
+
+    base, over_qc = split_qc(family)
+    extra_base, extra_qc = split_qc(qc_variants(bimodality, adata, QC_COLUMN))
+    scores = {**base, **extra_base, **over_qc, **extra_qc}
     marker_table = spm.marker_table(adata, **shared)
 
     uns = {
@@ -68,7 +78,7 @@ meta = {"name": "marker_distribution", "resources_dir": "src/utils"}
 # here rather than at the top because `meta` -- the only location both the
 # executable and the nextflow runner provide -- is defined by the block above.
 sys.path.insert(0, meta["resources_dir"])
-from metric_annotations import score_uns  # noqa: E402
+from metric_annotations import finite_summary, qc_variants, score_uns, split_qc  # noqa: E402
 
 
 def main():

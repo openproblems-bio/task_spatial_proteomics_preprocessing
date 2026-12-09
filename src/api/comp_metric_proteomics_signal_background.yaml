@@ -38,7 +38,17 @@ arguments:
     type: file
     direction: input
     required: false
-    description: "Optional AnnData carrying obs['passed_QC'], used to report the QC-passing variants. Without it those are NaN."
+    description: "Optional cell table carrying obs['passed_QC'], indexed by label id: the QC step's output. Used for the QC-passing variants and, as the aggregated values, for the signal_drop_on_aggregation metrics. Without it those are NaN."
+  - name: "--nuclear_markers"
+    type: string
+    direction: input
+    required: false
+    default: null
+    description: |
+      Comma-separated nuclear stain channels for `nuclear_signal_containment`.
+      Any nuclear stain will do; replicates are not needed. If null, channels
+      named like DNA, DAPI or Hoechst are auto-detected, and the metric is NaN
+      when there are none.
   - name: "--dilation_iterations"
     type: integer
     direction: input

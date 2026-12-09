@@ -1071,12 +1071,13 @@ metrics:
   what: Preservation of within-cell marker ranks
   note: 'Always 1.0 for per-cell monotonic methods (total-log1p, arcsinh, CLR). Per-marker methods (clip99 + min-max, z-score) reorder markers within a cell, so it drops below 1 for them'
 - id: silhouette_cell_type
-  component: sprotmetrics, unwired
-  status: available
+  component: cluster_separability
+  status: wired
   judges: normalization
   direction: high
   needs: obs['cell_type']
   what: Cluster separability of annotated cell types
+  note: NaN until a dataset carries cell types into the cell table; no pipeline step produces them
 - id: dapi_positive_ratio
   component: segmentation_quality
   status: wired
@@ -1202,42 +1203,43 @@ metrics:
   direction: none
   what: Gini coefficient of per-cell intensity, per marker
 - id: signal_drop_on_aggregation
-  component: sprotmetrics, unwired
-  status: available
+  component: signal_background
+  status: wired
   judges: aggregation
   direction: low
   what: Cells with positive pixels whose aggregated value falls to zero
 - id: nuclear_signal_containment
-  component: sprotmetrics, unwired
-  status: available
+  component: signal_background
+  status: wired
   judges: segmentation
   direction: high
   what: Fraction of total nuclear signal falling inside any mask
 - id: marker_bimodality
-  component: sprotmetrics, unwired
-  status: available
+  component: marker_distribution
+  status: wired
   judges: image correction, normalization
   direction: high
   what: Between-class over within-class variance of the Otsu split per marker
 - id: tile_cv
-  component: sprotmetrics, unwired
-  status: available
+  component: segmentation_quality
+  status: wired
   judges: image correction
   direction: low
   what: Variation of intensity across spatial tiles
 - id: clustering_stability
-  component: sprotmetrics, unwired
-  status: available
+  component: cluster_separability
+  status: wired
   judges: all axes
   direction: high
   what: Stability of clustering under resampling
 - id: hpa_localisation_agreement
-  component: new component
-  status: candidate
+  component: marker_characterisation
+  status: wired
   judges: marker characterisation
   direction: high
-  needs: HPA localisation priors (external)
-  what: Match between observed subcellular pattern and Human Protein Atlas priors
+  needs: nucleus mask; marker_compartments in the dataset panel
+  what: Share of markers whose nuclear enrichment matches their expected compartment (nuclear, cytoplasmic or membrane)
+  note: NaN until a dataset panel sets marker_compartments; none does yet
 - id: segmentation_vs_reference (dice, IoU, object F1, split/merge)
   component: segmentation_agreement
   status: wired
@@ -1300,11 +1302,11 @@ metrics:
   what: Bayesian segmentation quality from expression plus cell-type prior (Lee & Roth 2024)
   link: https://doi.org/10.1093/bioinformatics/btad783
   note: 'Slow: up to 1–2 h per image'
-- id: nuclear_enrichment / localisation_agreement
-  component: sprotmetrics, unwired
-  status: available
-  judges: segmentation, aggregation
-  direction: high
-  needs: nucleus mask; expected localisation
-  what: Nucleus vs rest-of-cell intensity per marker; match to expected localisation
-  note: Nucleus mask now available from the segmentation step; not wired yet
+- id: median_nuclear_enrichment
+  component: marker_characterisation
+  status: wired
+  judges: marker characterisation
+  direction: none
+  needs: nucleus mask
+  what: Nucleus over rest-of-cell intensity per marker; scored against expected compartments by hpa_localisation_agreement
+  note: NaN for segmentation methods without a nucleus mask

@@ -213,6 +213,15 @@ argument_groups:
           Comma-separated mutually exclusive marker pairs as `A:B`, for example
           `ECAD:CD45`. The co-expression metrics stay NaN when unset rather than
           guessing for an unknown panel.
+      - name: "--marker_compartments"
+        type: string
+        direction: input
+        required: false
+        description: |
+          Comma-separated expected compartment per marker as `MARKER:COMPARTMENT`,
+          with `nuclear`, `cytoplasmic` or `membrane`, for example
+          `DAPI:nuclear,CD45:membrane`. Scored by `marker_characterisation`
+          against the nucleus mask; its agreement metric stays NaN when unset.
       - name: "--dilation_iterations"
         type: integer
         direction: input
@@ -264,6 +273,8 @@ dependencies:
   - name: metrics_proteomics/segmentation_agreement
   - name: metrics_proteomics/technical_covariates
   - name: metrics_proteomics/signal_background
+  - name: metrics_proteomics/cluster_separability
+  - name: metrics_proteomics/marker_characterisation
 
 runners:
   - type: nextflow

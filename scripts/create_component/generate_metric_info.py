@@ -48,6 +48,8 @@ FAMILIES = {
     "segmentation_quality": "segmentation_quality",
     "technical_covariates": "technical_covariates",
     "signal_background": "signal_background",
+    "cluster_separability": "cluster_separability",
+    "marker_characterisation": "marker_characterisation",
 }
 
 

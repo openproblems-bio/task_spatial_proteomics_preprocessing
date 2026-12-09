@@ -250,3 +250,13 @@ def test_check_panel_refuses_unknown_keys_and_markers():
         dataset_store.check_panel({"exclusive_pairs": "CD3:CD19"}, markers)
     with pytest.raises(SystemExit, match="Unknown panel keys"):
         dataset_store.check_panel({"nuclear_marker": "DAPI_1"}, markers)
+
+
+def test_check_panel_checks_marker_compartments():
+    markers = ["DAPI_1", "CD3", "CD20"]
+    panel = {"marker_compartments": "DAPI_1:nuclear,CD3:membrane"}
+    assert dataset_store.check_panel(panel, markers) == panel
+    with pytest.raises(SystemExit, match="CD19"):
+        dataset_store.check_panel({"marker_compartments": "CD19:membrane"}, markers)
+    with pytest.raises(SystemExit, match="needs one of"):
+        dataset_store.check_panel({"marker_compartments": "CD3:surface"}, markers)
