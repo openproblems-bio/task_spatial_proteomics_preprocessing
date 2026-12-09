@@ -3316,7 +3316,8 @@ meta = [
           "default" : [
             "no_normalization",
             "total_log1p_normalization",
-            "arcsinh_normalization"
+            "arcsinh_normalization",
+            "clr_normalization"
           ],
           "required" : false,
           "direction" : "input",
@@ -3573,6 +3574,12 @@ meta = [
       }
     },
     {
+      "name" : "methods_proteomics_normalization/clr_normalization",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
       "name" : "metrics_proteomics/basic",
       "repository" : {
         "type" : "local"
@@ -3671,7 +3678,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "48b63bfedb3eab74f338c1e1ba2986ef5e751fe0",
+    "git_commit" : "ca287e2549bb6b0150544221de32464fa25e1698",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3773,6 +3780,7 @@ include { adaptive_quantile_qc_filter } from "${meta.resources_dir}/../../../nex
 include { no_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/no_normalization/main.nf"
 include { total_log1p_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/total_log1p_normalization/main.nf"
 include { arcsinh_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/arcsinh_normalization/main.nf"
+include { clr_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/clr_normalization/main.nf"
 include { basic } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/basic/main.nf"
 include { marker_distribution } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/marker_distribution/main.nf"
 include { normalization_diagnostics } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/normalization_diagnostics/main.nf"
@@ -4006,7 +4014,8 @@ workflow run_wf {
   norm_methods = [
     no_normalization,
     total_log1p_normalization,
-    arcsinh_normalization
+    arcsinh_normalization,
+    clr_normalization
   ]
 
   norm_ch = qc_ch
