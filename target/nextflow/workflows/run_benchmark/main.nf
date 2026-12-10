@@ -3259,7 +3259,8 @@ meta = [
             "no_image_correction",
             "basic_image_correction",
             "flatfield_image_correction",
-            "clahe_image_correction"
+            "clahe_image_correction",
+            "tophat_image_correction"
           ],
           "required" : false,
           "direction" : "input",
@@ -3434,7 +3435,7 @@ meta = [
   "info" : {
     "label" : "Spatial proteomics preprocessing benchmark",
     "summary" : "End-to-end benchmark workflow for spatial proteomics preprocessing",
-    "description" : "Runs the preprocessing chain\n\n  SpatialData zarr -> image correction -> segmentation -> protein\n  aggregation -> QC -> normalization -> metrics\n\nonce per method combination, and collects every metric value into a single\nscore file alongside the method and metric configs needed to interpret it.\n\nWhich combinations are run is controlled by the method-selection arguments\nrather than by editing the workflow. `--default_methods` names one method\nper step; a method that is not a default is run only in combination with the\ndefaults, so the run varies one step at a time instead of taking the full\ncross-product. With the shipped defaults that is 20 chains rather than the\n1764 a cross-product would give, and each non-baseline chain differs from the\nbaseline in exactly one step, which is what makes a difference in a metric\nattributable.\n\nPer-method parameters are not workflow arguments. They come from the\ncomponent defaults, or from `--method_parameters_yaml`, which can also sweep\none parameter across values.\n"
+    "description" : "Runs the preprocessing chain\n\n  SpatialData zarr -> image correction -> segmentation -> protein\n  aggregation -> QC -> normalization -> metrics\n\nonce per method combination, and collects every metric value into a single\nscore file alongside the method and metric configs needed to interpret it.\n\nWhich combinations are run is controlled by the method-selection arguments\nrather than by editing the workflow. `--default_methods` names one method\nper step; a method that is not a default is run only in combination with the\ndefaults, so the run varies one step at a time instead of taking the full\ncross-product. With the shipped defaults that is 21 chains rather than the\n2205 a cross-product would give, and each non-baseline chain differs from the\nbaseline in exactly one step, which is what makes a difference in a metric\nattributable.\n\nPer-method parameters are not workflow arguments. They come from the\ncomponent defaults, or from `--method_parameters_yaml`, which can also sweep\none parameter across values.\n"
   },
   "status" : "enabled",
   "scope" : {
@@ -3470,6 +3471,12 @@ meta = [
     },
     {
       "name" : "methods_image_correction/clahe_image_correction",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods_image_correction/tophat_image_correction",
       "repository" : {
         "type" : "local"
       }
@@ -3705,7 +3712,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "6f57999dcb6f2c6e2111af20513a5ac4a1d68d7d",
+    "git_commit" : "db3f5912e173d51bc9c7aa9507c3f3b1f65bd524",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3790,6 +3797,7 @@ include { no_image_correction } from "${meta.resources_dir}/../../../nextflow/me
 include { basic_image_correction } from "${meta.resources_dir}/../../../nextflow/methods_image_correction/basic_image_correction/main.nf"
 include { flatfield_image_correction } from "${meta.resources_dir}/../../../nextflow/methods_image_correction/flatfield_image_correction/main.nf"
 include { clahe_image_correction } from "${meta.resources_dir}/../../../nextflow/methods_image_correction/clahe_image_correction/main.nf"
+include { tophat_image_correction } from "${meta.resources_dir}/../../../nextflow/methods_image_correction/tophat_image_correction/main.nf"
 include { basic_threshold_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/basic_threshold_segmentation/main.nf"
 include { watershed_expand_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/watershed_expand_segmentation/main.nf"
 include { reference_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/reference_segmentation/main.nf"
@@ -3898,7 +3906,8 @@ workflow run_wf {
     no_image_correction,
     basic_image_correction,
     flatfield_image_correction,
-    clahe_image_correction
+    clahe_image_correction,
+    tophat_image_correction
   ]
 
   corr_ch = init_ch

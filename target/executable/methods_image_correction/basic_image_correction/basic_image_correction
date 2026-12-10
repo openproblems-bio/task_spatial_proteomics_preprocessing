@@ -452,9 +452,9 @@ RUN pip install --upgrade pip && \
   pip install --upgrade --no-cache-dir "numpy" "pandas" "xarray"
 
 LABEL org.opencontainers.image.description="Companion container for running component methods_image_correction basic_image_correction"
-LABEL org.opencontainers.image.created="2026-12-10T12:41:51Z"
+LABEL org.opencontainers.image.created="2026-12-10T21:06:20Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
-LABEL org.opencontainers.image.revision="6f57999dcb6f2c6e2111af20513a5ac4a1d68d7d"
+LABEL org.opencontainers.image.revision="db3f5912e173d51bc9c7aa9507c3f3b1f65bd524"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

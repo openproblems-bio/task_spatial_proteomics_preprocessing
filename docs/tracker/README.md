@@ -13,7 +13,7 @@ To change anything, edit [`tracker.yaml`](tracker.yaml) in a pull request and ru
 | Stage | Progress | Done | In progress | To do | Skipped |
 |---|---|--:|--:|--:|--:|
 | [Infrastructure](#infrastructure) | `███████▒▒▒▒▒▒▒░░░░░░` | 2 | 2 | 2 | 1 |
-| [Image correction](#image-correction) | `████░░░░░░░░░░░░░░░░` | 3 | 0 | 12 | 2 |
+| [Image correction](#image-correction) | `█████░░░░░░░░░░░░░░░` | 4 | 0 | 12 | 2 |
 | [Segmentation](#segmentation) | `███████████░░░░░░░░░` | 8 | 0 | 6 | 4 |
 | [Controls](#controls) | `██████████░░░░░░░░░░` | 2 | 0 | 2 | 0 |
 | [Aggregation](#aggregation) | `███████░░░░░░░░░░░░░` | 3 | 0 | 6 | 1 |
@@ -55,6 +55,7 @@ Datasets: 9 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 43 
 | ✅ Done | Flat-field (smoothing) |  | written here: `methods_image_correction/flatfield_image_correction` |  | Low-frequency illumination estimate, subtract or divide |
 | ✅ Done | No image correction |  | written here: `methods_image_correction/no_image_correction` |  | Pass-through control |
 | ✅ Done | Percentile background |  | written here: `methods_image_correction/basic_image_correction` |  | Per-channel low percentile subtraction |
+| ✅ Done | White top-hat |  | written here: `methods_image_correction/tophat_image_correction` |  | Per-channel morphological top-hat; disk radius in micrometers, one radius for all channels |
 | ⛔ Skipped | ASHLAR |  | to write |  | Stitching and registration; upstream of the SpatialData input |
 | ⛔ Skipped | Noise2Void / CARE |  | to write |  | Needs per-dataset training; not standard practice |
 

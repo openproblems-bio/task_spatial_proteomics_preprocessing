@@ -71,6 +71,16 @@ carried across.
   0), then min-max scale to [0, 1]; a marker whose percentile equals its
   minimum becomes 0. No log transform, as in IMC and SPACEc workflows.
   Covered by the shared normalization test.
+* `methods_image_correction/tophat_image_correction`: per-channel
+  morphological white top-hat (the image minus its opening with a disk), which
+  removes background wider than the disk and keeps cell-sized structures. The
+  radius is given in micrometers (`tophat_radius_um`, default 10) and
+  converted to pixels with the store's `micrometers_per_unit` and the image's
+  transform, so one setting means the same physical size on every dataset;
+  stores without a physical scale use `tophat_radius_px` and the output
+  metadata says so. All channels get the same radius. CPU only (scikit-image),
+  channels in parallel over the cpus given. Added to the default
+  `--image_correction_methods`.
 * `methods_proteomics_normalization/zscore_normalization` and
   `log_zscore_normalization`: per-marker z-score across cells (population SD;
   a zero-variance marker becomes 0), of the raw intensities and of `log1p(x)`

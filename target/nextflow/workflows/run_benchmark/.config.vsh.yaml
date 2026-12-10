@@ -195,6 +195,7 @@ argument_groups:
     - "basic_image_correction"
     - "flatfield_image_correction"
     - "clahe_image_correction"
+    - "tophat_image_correction"
     required: false
     direction: "input"
     multiple: true
@@ -385,7 +386,7 @@ info:
     \ than by editing the workflow. `--default_methods` names one method\nper step;\
     \ a method that is not a default is run only in combination with the\ndefaults,\
     \ so the run varies one step at a time instead of taking the full\ncross-product.\
-    \ With the shipped defaults that is 20 chains rather than the\n1764 a cross-product\
+    \ With the shipped defaults that is 21 chains rather than the\n2205 a cross-product\
     \ would give, and each non-baseline chain differs from the\nbaseline in exactly\
     \ one step, which is what makes a difference in a metric\nattributable.\n\nPer-method\
     \ parameters are not workflow arguments. They come from the\ncomponent defaults,\
@@ -411,6 +412,9 @@ dependencies:
   repository:
     type: "local"
 - name: "methods_image_correction/clahe_image_correction"
+  repository:
+    type: "local"
+- name: "methods_image_correction/tophat_image_correction"
   repository:
     type: "local"
 - name: "methods_proteomics_segmentation/basic_threshold_segmentation"
@@ -540,7 +544,7 @@ build_info:
   output: "target/nextflow/workflows/run_benchmark"
   executable: "target/nextflow/workflows/run_benchmark/main.nf"
   viash_version: "0.9.7"
-  git_commit: "6f57999dcb6f2c6e2111af20513a5ac4a1d68d7d"
+  git_commit: "db3f5912e173d51bc9c7aa9507c3f3b1f65bd524"
   git_remote: "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   dependencies:
   - "target/dependencies/github/openproblems-bio/openproblems/build/main/nextflow/utils/extract_uns_metadata"
@@ -548,6 +552,7 @@ build_info:
   - "target/nextflow/methods_image_correction/basic_image_correction"
   - "target/nextflow/methods_image_correction/flatfield_image_correction"
   - "target/nextflow/methods_image_correction/clahe_image_correction"
+  - "target/nextflow/methods_image_correction/tophat_image_correction"
   - "target/nextflow/methods_proteomics_segmentation/basic_threshold_segmentation"
   - "target/nextflow/methods_proteomics_segmentation/watershed_expand_segmentation"
   - "target/nextflow/methods_proteomics_segmentation/reference_segmentation"

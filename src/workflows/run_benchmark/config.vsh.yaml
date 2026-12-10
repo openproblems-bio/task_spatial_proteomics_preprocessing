@@ -17,8 +17,8 @@ info:
     rather than by editing the workflow. `--default_methods` names one method
     per step; a method that is not a default is run only in combination with the
     defaults, so the run varies one step at a time instead of taking the full
-    cross-product. With the shipped defaults that is 20 chains rather than the
-    1764 a cross-product would give, and each non-baseline chain differs from the
+    cross-product. With the shipped defaults that is 21 chains rather than the
+    2205 a cross-product would give, and each non-baseline chain differs from the
     baseline in exactly one step, which is what makes a difference in a metric
     attributable.
 
@@ -97,7 +97,7 @@ argument_groups:
       - name: "--image_correction_methods"
         type: string
         multiple: true
-        default: [no_image_correction, basic_image_correction, flatfield_image_correction, clahe_image_correction]
+        default: [no_image_correction, basic_image_correction, flatfield_image_correction, clahe_image_correction, tophat_image_correction]
       - name: "--segmentation_methods"
         type: string
         multiple: true
@@ -249,6 +249,7 @@ dependencies:
   - name: methods_image_correction/basic_image_correction
   - name: methods_image_correction/flatfield_image_correction
   - name: methods_image_correction/clahe_image_correction
+  - name: methods_image_correction/tophat_image_correction
   - name: methods_proteomics_segmentation/basic_threshold_segmentation
   - name: methods_proteomics_segmentation/watershed_expand_segmentation
   - name: methods_proteomics_segmentation/reference_segmentation

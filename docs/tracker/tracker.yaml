@@ -103,6 +103,14 @@ methods:
   from: methods_image_correction/flatfield_image_correction
   detail: Low-frequency illumination estimate, subtract or divide
   owner: null
+- id: white-top-hat
+  stage: image_correction
+  name: White top-hat
+  status: done
+  source: repo
+  from: methods_image_correction/tophat_image_correction
+  detail: Per-channel morphological top-hat; disk radius in micrometers, one radius for all channels
+  owner: null
 - id: basicpy
   stage: image_correction
   name: BaSiCPy
