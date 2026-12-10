@@ -286,11 +286,11 @@ methods:
 - id: mesmer-deepcell
   stage: segmentation
   name: Mesmer (DeepCell)
-  status: todo
+  status: done
   priority: T1
   source: new
-  from: pip deepcell
-  detail: Nuclear + membrane whole-cell model; weights need a DeepCell access token
+  from: torch-mesmer (git)
+  detail: mesmer_segmentation, Van Valen lab PyTorch port with its 2026-11-10 weights (the TF weights are no longer downloadable); whole cells + matched nuclei, or nuclei without a membrane channel; gated Hugging Face weights need HF_TOKEN (Nextflow secret); not a default method
   link: https://doi.org/10.1038/s41587-021-01094-0
   owner: null
 - id: instanseg

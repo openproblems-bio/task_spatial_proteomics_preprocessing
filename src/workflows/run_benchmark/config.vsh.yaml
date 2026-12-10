@@ -108,6 +108,16 @@ argument_groups:
           The deep-learning methods (`cellpose_segmentation`,
           `cellposev4_segmentation`, `stardist_segmentation`) run on CPU when no
           GPU is available, which is slow on whole-slide images.
+
+          `mesmer_segmentation` is not a default either: it downloads its weights
+          from a gated Hugging Face repository with a personal token, which every
+          run would otherwise need. To add it, accept the licence at
+          https://huggingface.co/vanvalenlab/torch-mesmer, store a read token as
+          a Nextflow secret, locally with `nextflow secrets set HF_TOKEN <token>`
+          or as a Seqera workspace secret of that name, and pass
+          `-c src/workflows/run_benchmark/mesmer_secret.config`, which hands the
+          secret to the Mesmer tasks only. `test.sh` adds that config when
+          `SEGMENTATION_METHODS` names Mesmer.
         default: [basic_threshold_segmentation, watershed_expand_segmentation, watershed_txsim_segmentation, binning_segmentation, cellpose_segmentation, cellposev4_segmentation, stardist_segmentation]
       - name: "--aggregation_methods"
         type: string
@@ -247,6 +257,7 @@ dependencies:
   - name: methods_proteomics_segmentation/cellpose_segmentation
   - name: methods_proteomics_segmentation/cellposev4_segmentation
   - name: methods_proteomics_segmentation/stardist_segmentation
+  - name: methods_proteomics_segmentation/mesmer_segmentation
   - name: methods_protein_aggregation/mean_intensity_aggregation
   - name: methods_protein_aggregation/sum_intensity_aggregation
   - name: methods_protein_aggregation/median_intensity_aggregation

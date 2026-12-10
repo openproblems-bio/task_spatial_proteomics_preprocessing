@@ -83,6 +83,13 @@ add_opt AGGREGATION_METHODS      --aggregation_methods
 add_opt QC_METHODS               --qc_methods
 add_opt NORMALIZATION_METHODS    --normalization_methods
 
+# Mesmer downloads its weights with the HF_TOKEN Nextflow secret;
+# the config hands it to the Mesmer tasks. Only added when Mesmer runs, since
+# Nextflow stops on a declared secret that was never set.
+case "${SEGMENTATION_METHODS:-}" in
+  *mesmer_segmentation*) args+=(-c src/workflows/run_benchmark/mesmer_secret.config) ;;
+esac
+
 echo "Running spatial proteomics preprocessing benchmark..."
 export NXF_VER="${NXF_VER:-24.04.3}"
 nextflow run . "${args[@]}"

@@ -3269,7 +3269,7 @@ meta = [
         {
           "type" : "string",
           "name" : "--segmentation_methods",
-          "description" : "`reference_segmentation` is not a default because it needs a `Labels`\nelement, which the exemplar this task is developed against does not\nhave. Add it when running on a dataset that ships reference masks.\nThe deep-learning methods (`cellpose_segmentation`,\n`cellposev4_segmentation`, `stardist_segmentation`) run on CPU when no\nGPU is available, which is slow on whole-slide images.\n",
+          "description" : "`reference_segmentation` is not a default because it needs a `Labels`\nelement, which the exemplar this task is developed against does not\nhave. Add it when running on a dataset that ships reference masks.\nThe deep-learning methods (`cellpose_segmentation`,\n`cellposev4_segmentation`, `stardist_segmentation`) run on CPU when no\nGPU is available, which is slow on whole-slide images.\n\n`mesmer_segmentation` is not a default either: it downloads its weights\nfrom a gated Hugging Face repository with a personal token, which every\nrun would otherwise need. To add it, accept the licence at\nhttps://huggingface.co/vanvalenlab/torch-mesmer, store a read token as\na Nextflow secret, locally with `nextflow secrets set HF_TOKEN <token>`\nor as a Seqera workspace secret of that name, and pass\n`-c src/workflows/run_benchmark/mesmer_secret.config`, which hands the\nsecret to the Mesmer tasks only. `test.sh` adds that config when\n`SEGMENTATION_METHODS` names Mesmer.\n",
           "default" : [
             "basic_threshold_segmentation",
             "watershed_expand_segmentation",
@@ -3523,6 +3523,12 @@ meta = [
       }
     },
     {
+      "name" : "methods_proteomics_segmentation/mesmer_segmentation",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
       "name" : "methods_protein_aggregation/mean_intensity_aggregation",
       "repository" : {
         "type" : "local"
@@ -3699,7 +3705,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "89e19ecd433c8e8e7fe44c45c82b714e1873d8b0",
+    "git_commit" : "6f57999dcb6f2c6e2111af20513a5ac4a1d68d7d",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3792,6 +3798,7 @@ include { binning_segmentation } from "${meta.resources_dir}/../../../nextflow/m
 include { cellpose_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/cellpose_segmentation/main.nf"
 include { cellposev4_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/cellposev4_segmentation/main.nf"
 include { stardist_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/stardist_segmentation/main.nf"
+include { mesmer_segmentation } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_segmentation/mesmer_segmentation/main.nf"
 include { mean_intensity_aggregation } from "${meta.resources_dir}/../../../nextflow/methods_protein_aggregation/mean_intensity_aggregation/main.nf"
 include { sum_intensity_aggregation } from "${meta.resources_dir}/../../../nextflow/methods_protein_aggregation/sum_intensity_aggregation/main.nf"
 include { median_intensity_aggregation } from "${meta.resources_dir}/../../../nextflow/methods_protein_aggregation/median_intensity_aggregation/main.nf"
@@ -3927,6 +3934,7 @@ workflow run_wf {
     cellpose_segmentation,
     cellposev4_segmentation,
     stardist_segmentation,
+    mesmer_segmentation,
     reference_segmentation
   ]
 

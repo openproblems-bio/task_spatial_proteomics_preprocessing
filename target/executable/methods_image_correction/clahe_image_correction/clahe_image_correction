@@ -452,9 +452,9 @@ RUN pip install --upgrade pip && \
   pip install --upgrade --no-cache-dir "numpy" "pandas" "xarray" "scikit-image"
 
 LABEL org.opencontainers.image.description="Companion container for running component methods_image_correction clahe_image_correction"
-LABEL org.opencontainers.image.created="2026-12-10T08:11:41Z"
+LABEL org.opencontainers.image.created="2026-12-10T12:41:51Z"
 LABEL org.opencontainers.image.source="https://github.com/scikit-image/scikit-image"
-LABEL org.opencontainers.image.revision="89e19ecd433c8e8e7fe44c45c82b714e1873d8b0"
+LABEL org.opencontainers.image.revision="6f57999dcb6f2c6e2111af20513a5ac4a1d68d7d"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

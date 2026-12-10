@@ -139,3 +139,4 @@ test_resources:
   - type: python_script
     path: /src/testing/test_segmentation.py
   - path: /src/testing/isp_fixtures.py
+  - path: /src/utils/segmentation_utils.py

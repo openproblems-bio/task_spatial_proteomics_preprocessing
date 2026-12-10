@@ -1,6 +1,7 @@
 """Smoke test shared by every methods_proteomics_segmentation component."""
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +20,46 @@ sys.path.insert(0, meta["resources_dir"])
 import isp_fixtures  # noqa: E402
 
 name = meta["name"]
+
+
+def check_match_nuclei_to_cells():
+    """Unit checks for the shared helper that gives nuclei their cells' ids."""
+    from segmentation_utils import match_nuclei_to_cells
+
+    print(">> Matching separately segmented nuclei to cells", flush=True)
+    # nucleus 5 spills out of cell 1 (clipped); 7 and 9 share cell 2 (the
+    # larger overlap, 7, wins); 3 lies outside every cell (dropped)
+    cells = np.array([[1, 1, 1, 1, 0, 2, 2, 2, 2, 2, 0, 0]])
+    nuclei = np.array([[5, 5, 5, 0, 5, 7, 7, 7, 9, 9, 0, 3]])
+    expected = np.array([[1, 1, 1, 0, 0, 2, 2, 2, 0, 0, 0, 0]])
+    matched = match_nuclei_to_cells(cells, nuclei)
+    assert np.array_equal(matched, expected), matched
+    assert matched.dtype == np.int32
+    # a nucleus split evenly between two cells goes to the lower cell id
+    tie = match_nuclei_to_cells(np.array([[1, 1, 2, 2, 2]]), np.array([[4, 4, 4, 4, 0]]))
+    assert np.array_equal(tie, [[1, 1, 0, 0, 0]]), tie
+    assert not match_nuclei_to_cells(cells, np.zeros_like(cells)).any()
+    # raw nucleus ids far beyond the object count need no table that large
+    big = match_nuclei_to_cells(cells, np.where(nuclei > 0, nuclei + 2**41, 0))
+    assert np.array_equal(big, expected), big
+    for bad in (nuclei.astype(float), -nuclei):
+        try:
+            match_nuclei_to_cells(cells, bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("float or negative nucleus labels must be refused")
+    try:
+        match_nuclei_to_cells(cells, nuclei[:, :5])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("masks of different shapes must be refused")
+
+
+if name != "reference_segmentation":
+    check_match_nuclei_to_cells()
+
 work = Path("test_work")
 work.mkdir(exist_ok=True)
 
@@ -40,6 +81,8 @@ FIXTURE_ARGS = {
     "cellpose_segmentation": ["--diameter", "10", "--model_type", "nuclei"],
     "cellposev4_segmentation": ["--diameter", "10"],
     "stardist_segmentation": [],
+    # 64 px is far smaller than one 256 px Mesmer tile; it is padded
+    "mesmer_segmentation": [],
 }
 
 if name == "reference_segmentation":
@@ -53,8 +96,28 @@ else:
     isp_fixtures.make_markers_json(markers_path)
     cmd += ["--input_image", str(image_path), "--nuclei_channel", "0"] + FIXTURE_ARGS.get(name, [])
 
+if name == "mesmer_segmentation":
+    print(">> Refusing --compartment whole-cell without a membrane channel", flush=True)
+    res = subprocess.run(cmd + ["--compartment", "whole-cell"], capture_output=True, text=True)
+    assert res.returncode != 0, "whole-cell Mesmer without a membrane channel must fail"
+    assert "membrane channel" in res.stderr, res.stderr[-2000:]
+
 print(f">> Running {name}", flush=True)
-subprocess.run(cmd, check=True)
+result = subprocess.run(cmd, capture_output=True, text=True)
+print(result.stdout[-5000:], result.stderr[-5000:], sep="\n", flush=True)
+if result.returncode != 0 and name == "mesmer_segmentation" and not os.environ.get("HF_TOKEN"):
+    # CI has no token: check the run fails with instructions, then stop,
+    # since every further check needs the model. The package is imported
+    # before the weights are fetched, so a broken install fails differently.
+    # With the docker engine the test's environment does not reach the
+    # container, so the model checks need the native engine or the cached weights.
+    assert "HF_TOKEN" in result.stderr and "huggingface.co/vanvalenlab/torch-mesmer" in result.stderr, (
+        result.stderr[-2000:]
+    )
+    assert not labels_path.exists(), "no mask may be written without the model"
+    print(">> No HF_TOKEN and no cached weights: skipping the model checks", flush=True)
+    sys.exit(0)
+assert result.returncode == 0, f"{name} failed with exit code {result.returncode}"
 
 print(">> Checking output files exist", flush=True)
 assert labels_path.exists(), "segmentation_labels.npy was not written"
@@ -235,7 +298,7 @@ if name in ("cellpose_segmentation", "cellposev4_segmentation"):
 # pixel expansion is off.
 NUCLEAR_ONLY = {
     "basic_threshold_segmentation", "watershed_txsim_segmentation", "stardist_segmentation",
-    "cellpose_segmentation", "cellposev4_segmentation",
+    "cellpose_segmentation", "cellposev4_segmentation", "mesmer_segmentation",
 }
 NUCLEAR_ARGS = {"watershed_expand_segmentation": ["--expansion_distance", "0"]}
 
@@ -313,6 +376,41 @@ if name != "reference_segmentation":
         print(">> Refusing --expansion_um for whole-cell masks", flush=True)
         res, _, _ = run_variant("expanded_cells", ["--pixel_size_um", "0.5", "--expansion_um", "1.5"])
         assert res.returncode != 0, f"{name} returns whole cells and must refuse --expansion_um"
+
+if name == "mesmer_segmentation":
+    print(">> Assuming Mesmer's resolution without a pixel size", flush=True)
+    assert metadata["compartment"] == "nuclear" and metadata["image_mpp"] == 0.5, metadata
+    assert metadata["image_mpp_source"].startswith("assumed"), metadata["image_mpp_source"]
+
+    print(">> Passing the pixel size to Mesmer", flush=True)
+    res, _, meta_mpp = run_variant("mpp", ["--pixel_size_um", "0.25"])
+    assert res.returncode == 0, res.stderr
+    assert meta_mpp["image_mpp"] == 0.25 and meta_mpp["image_mpp_source"] == "pixel_size_um", meta_mpp
+
+    print(">> Segmenting whole cells with a membrane channel", flush=True)
+    membrane_args = ["--input_markers", str(markers_path), "--nuclear_markers", "DNA_1", "--membrane_markers", "ECAD"]
+    mem_nuclei_path = work / "mesmer_nucleus_labels.npy"
+    res, cells, meta_mem = run_variant("membrane", membrane_args + ["--output_nucleus_labels", str(mem_nuclei_path)])
+    assert res.returncode == 0, res.stderr
+    assert meta_mem["compartment"] == "whole-cell" and meta_mem["objects"] == "cells", meta_mem
+    assert meta_mem["input_channels"]["membrane"] == {"markers": ["ECAD"], "channels": [3]}, meta_mem["input_channels"]
+    assert cells.max() > 0, "whole-cell Mesmer found no cells on the fixture"
+
+    print(">> Giving Mesmer's nuclei their cells' ids", flush=True)
+    assert meta_mem["has_nucleus_labels"] is True
+    mem_nuclei = np.load(mem_nuclei_path)
+    check_nuclei_inside_cells(mem_nuclei, cells)
+    assert meta_mem["n_cells_with_nucleus"] == np.count_nonzero(np.unique(mem_nuclei)), meta_mem
+
+    print(">> Refusing --expansion_um for whole cells", flush=True)
+    res, _, _ = run_variant("membrane_expanded", membrane_args + ["--pixel_size_um", "0.5", "--expansion_um", "1.5"])
+    assert res.returncode != 0, "whole-cell Mesmer masks must refuse --expansion_um"
+    assert "whole cells" in res.stderr, res.stderr[-2000:]
+
+    print(">> Segmenting nuclei with the membrane channel as context", flush=True)
+    res, _, meta_forced = run_variant("membrane_nuclear", membrane_args + ["--compartment", "nuclear"])
+    assert res.returncode == 0, res.stderr
+    assert meta_forced["compartment"] == "nuclear" and meta_forced["objects"] == "nuclei", meta_forced
 
 if name == "reference_segmentation":
     print(">> Writing an empty nucleus mask for the reference", flush=True)

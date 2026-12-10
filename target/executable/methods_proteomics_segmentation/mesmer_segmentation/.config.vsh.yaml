@@ -1,0 +1,438 @@
+name: "mesmer_segmentation"
+namespace: "methods_proteomics_segmentation"
+version: "build_main"
+argument_groups:
+- name: "Arguments"
+  arguments:
+  - type: "file"
+    name: "--input_image"
+    description: "Corrected image as numpy array in channel-y-x format. Required for\
+      \ image-derived segmentation methods."
+    info: null
+    must_exist: true
+    create_parent: true
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "file"
+    name: "--input_markers"
+    description: "Marker-name sidecar written by image correction (`{\"markers\":\
+      \ [...]}`), in\nchannel order. Required only when channels are selected by name.\n"
+    info: null
+    example:
+    - "corrected_markers.json"
+    must_exist: true
+    create_parent: true
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "file"
+    name: "--input_zarr"
+    description: "SpatialData Zarr store. Required for reference-label segmentation."
+    info: null
+    must_exist: true
+    create_parent: true
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "string"
+    name: "--labels_key"
+    description: "SpatialData labels key to use for reference segmentation. If null,\
+      \ the first labels element is used."
+    info: null
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "string"
+    name: "--image_key"
+    description: "SpatialData image element whose pixel grid the reference labels\
+      \ must\nmatch. If null, the first image, which is the same rule image correction\n\
+      uses. Only reference_segmentation reads it: it refuses labels whose\nshape or\
+      \ transform differ from the image's, because aggregation combines\nthe two pixel-by-pixel.\n"
+    info: null
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "integer"
+    name: "--nuclei_channel"
+    description: "Channel index used as nuclear marker when `--nuclear_markers` is\
+      \ not given."
+    info: null
+    default:
+    - 0
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "string"
+    name: "--nuclear_markers"
+    description: "Comma-separated nuclear/DNA marker names, for example `DNA_1,DNA_2`.\n\
+      Matched case-insensitively against `--input_markers`. Overrides\n`--nuclei_channel`.\n"
+    info: null
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "string"
+    name: "--membrane_markers"
+    description: "Comma-separated membrane/cytoplasm marker names, for example\n`ECAD,CD45,PanCK`.\
+      \ Used only by methods that segment whole cells from a\nboundary channel (Cellpose,\
+      \ Cellpose-SAM); nuclear-only methods ignore it.\n"
+    info: null
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "double"
+    name: "--pixel_size_um"
+    description: "Physical size of one pixel of the input image, in µm. Lets methods\
+      \ take\nphysical sizes (`*_um` arguments) instead of pixel counts, so that one\n\
+      parameter value means the same on datasets imaged at different\nresolutions.\
+      \ Without it, methods use their pixel defaults, except\n`--expansion_um`, which\
+      \ has no pixel equivalent and fails instead.\nMethods without physical-size\
+      \ parameters ignore it.\n"
+    info: null
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "double"
+    name: "--expansion_um"
+    description: "Grow every nucleus by this distance, in µm, without merging neighbours\n\
+      (`skimage.segmentation.expand_labels`), and report the grown masks as\nthe cells.\
+      \ The unexpanded nuclei go to `--output_nucleus_labels`. Needs\n`--pixel_size_um`,\
+      \ and only applies to methods that segment nuclei: a\nmethod that already returns\
+      \ whole cells refuses it. 0 leaves the masks\nunchanged.\n"
+    info: null
+    default:
+    - 0.0
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "file"
+    name: "--output_labels"
+    description: "Output segmentation label image as a numpy array."
+    info: null
+    example:
+    - "segmentation_labels.npy"
+    must_exist: true
+    create_parent: true
+    required: true
+    direction: "output"
+    multiple: false
+    multiple_sep: ";"
+  - type: "file"
+    name: "--output_nucleus_labels"
+    description: "Nucleus label image, int32 like `--output_labels`, with each nucleus\n\
+      carrying the id of its cell in `--output_labels` and 0 elsewhere.\nOnly methods\
+      \ that know where the nuclei are fill it: nuclear-only\nmethods, with or without\
+      \ `--expansion_um`, and methods that segment\nnuclei on their way to whole cells.\
+      \ Methods that return whole cells\nwithout a nuclear mask write it all zero,\
+      \ since a requested output must\nexist; `has_nucleus_labels` in the metadata\
+      \ JSON tells the two apart.\n"
+    info: null
+    example:
+    - "segmentation_nucleus_labels.npy"
+    must_exist: true
+    create_parent: true
+    required: false
+    direction: "output"
+    multiple: false
+    multiple_sep: ";"
+  - type: "file"
+    name: "--output_metadata"
+    description: "Optional JSON file describing the segmentation method, its parameters,\
+      \ and the resulting object count."
+    info: null
+    example:
+    - "segmentation_metadata.json"
+    must_exist: true
+    create_parent: true
+    required: false
+    direction: "output"
+    multiple: false
+    multiple_sep: ";"
+  - type: "string"
+    name: "--compartment"
+    description: "What the labels are. `auto` gives whole cells when a membrane channel\n\
+      is found and nuclei otherwise. `whole-cell` without a membrane channel\nis refused.\
+      \ `nuclear` segments nuclei and still feeds Mesmer the\nmembrane channel if\
+      \ there is one.\n"
+    info: null
+    default:
+    - "auto"
+    required: false
+    choices:
+    - "auto"
+    - "whole-cell"
+    - "nuclear"
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "double"
+    name: "--maxima_threshold"
+    description: "Post-processing: the lowest peak of the inner-distance map that\
+      \ seeds an\nobject. Lower values find more (and more split) objects. If unset,\n\
+      torch-mesmer's default for the chosen compartment applies (0.1\nwhole-cell,\
+      \ 0.05 nuclear). It tunes the compartment of `--output_labels`\nonly: in whole-cell\
+      \ mode the nuclei use torch-mesmer's nuclear defaults.\n"
+    info: null
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "double"
+    name: "--interior_threshold"
+    description: "Post-processing: the interior probability above which a pixel belongs\
+      \ to\nan object. Lower values give larger objects. If unset, torch-mesmer's\n\
+      default applies (0.2). Like `--maxima_threshold`, it tunes the\ncompartment\
+      \ of `--output_labels` only.\n"
+    info: null
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+  - type: "integer"
+    name: "--batch_size"
+    description: "Number of 256x256 tiles predicted at once. Affects memory, not the\
+      \ result."
+    info: null
+    default:
+    - 4
+    required: false
+    direction: "input"
+    multiple: false
+    multiple_sep: ";"
+resources:
+- type: "python_script"
+  path: "script.py"
+  is_executable: true
+- type: "file"
+  path: "segmentation_utils.py"
+label: "Mesmer segmentation"
+summary: "Whole-cell and nuclear segmentation with DeepCell's Mesmer, as released\
+  \ by the Van Valen lab in PyTorch"
+description: "Mesmer (DeepCell) is a PanopticNet trained on TissueNet, a large\nhuman-annotated\
+  \ collection of multiplexed tissue images. It reads one\nnuclear and one membrane/cytoplasm\
+  \ channel at 0.5 µm per pixel. For each\ncompartment it predicts an inner-distance\
+  \ map and pixel classes, then\nseparates the objects with a marker-based watershed.\n\
+  \n**Which Mesmer.** This component runs `torch-mesmer`, the Van Valen lab's\nPyTorch\
+  \ implementation, with its released weights\n(`torch-mesmer_2026-11-10.pth`). The\
+  \ lab retrained these on TissueNet v1.1\nwith the paper's recipe. They are not the\
+  \ TensorFlow weights of the 2021\npaper (`MultiplexSegmentation-9`): those were\
+  \ served by users.deepcell.org,\nwhich was shut down in October 2026, and are not\
+  \ on Hugging Face. On the\nTissueNet v1.1 test split the lab reports whole-cell\
+  \ F1 0.826 and nuclear F1\n0.893, against 0.811 and 0.878 for the TensorFlow release.\
+  \ Its\npost-processing defaults were tuned for these weights and differ from\ndeepcell's.\
+  \ Code and weights are pinned to fixed revisions.\n\n**Channels.** The input is\
+  \ [nuclear, membrane], each a max-projection of\nthe markers named in `--nuclear_markers`\
+  \ and `--membrane_markers`.\n- With a membrane channel, the labels are whole cells.\
+  \ Mesmer's own nuclei\n  are matched to them, so nucleus ids are cell ids (see\n\
+  \  `--output_nucleus_labels`).\n- Without a membrane channel, the membrane plane\
+  \ is left empty and the\n  labels are nuclei, which `--expansion_um` can grow into\
+  \ cells.\n\n**Scale.** `--pixel_size_um` is passed to Mesmer as `image_mpp`, and\
+  \ Mesmer\nresizes the image to its training resolution. If it is unset, the image\
+  \ is\nassumed to be at 0.5 µm/px already.\n\n**Weights and token.** The weights\
+  \ are on Hugging Face\n(`vanvalenlab/torch-mesmer`). To download them you accept\
+  \ the repository's\nnon-commercial licence once with a Hugging Face account (approval\
+  \ is\nautomatic) and provide a token in `HF_TOKEN`. They are cached under\n`~/.deepcell/models`\
+  \ (in the task directory when HOME is not writable) and\nchecked against the pinned\
+  \ file's sha256 before use. No image built from\nthis component contains them.\n\
+  In Nextflow, pass the token as a secret with\n`src/workflows/run_benchmark/mesmer_secret.config`.\n\
+  \n**Self-agreement.** A dataset's reference masks may themselves come from\nMesmer.\
+  \ TONIC's very likely do: the Angelo lab's `ark` pipeline runs\nMesmer (still to\
+  \ be confirmed against the paper's methods). On such\ndatasets Mesmer is partly\
+  \ scored against itself, so read its agreement as\nan upper bound.\n"
+test_resources:
+- type: "python_script"
+  path: "test_segmentation.py"
+  is_executable: true
+- type: "file"
+  path: "isp_fixtures.py"
+- type: "file"
+  path: "segmentation_utils.py"
+info:
+  type: "method"
+  subtype: "segmentation"
+  type_info:
+    label: "Proteomics segmentation"
+    summary: "Segment cells from corrected spatial proteomics images"
+    description: "Produces a cell label image from corrected multichannel protein\
+      \ images or from reference labels stored in a SpatialData object.\nThe API is\
+      \ intentionally shared by multiple segmentation methods so that benchmark workflows\
+      \ can swap methods while preserving standardized outputs.\n\nOnly the arguments\
+      \ every method understands live here. Method-specific\nhyperparameters are declared\
+      \ in each component's own config.\n\nImage-derived methods choose their input\
+      \ channels in one of two ways.\nIf `--nuclear_markers` (and, for methods that\
+      \ use a cell-boundary channel,\n`--membrane_markers`) are given together with\
+      \ `--input_markers`, the named\nmarkers are looked up in the marker list. When\
+      \ several markers are named,\neach is rescaled to its 1st-99.8th percentile\
+      \ range and the results are\nmax-projected into one channel. Otherwise `--nuclei_channel`\
+      \ selects the\nnuclear channel by index.\n\n`--pixel_size_um` gives the physical\
+      \ size of a pixel. Methods whose\nparameters have a physical meaning, such as\
+      \ an expected cell diameter,\ntake them in µm and convert them with it. Without\
+      \ it they fall back to\ntheir pixel defaults.\n\nNuclear-only methods can also\
+      \ write their masks to\n`--output_nucleus_labels`, and `--expansion_um` grows\
+      \ those nuclei into\napproximate cells. A nucleus keeps the id of the cell it\
+      \ belongs to.\n"
+status: "enabled"
+scope:
+  image: "public"
+  target: "public"
+repositories:
+- type: "github"
+  name: "openproblems"
+  repo: "openproblems-bio/openproblems"
+  tag: "build/main"
+license: "MIT"
+references:
+  doi:
+  - "10.1038/s41587-021-01094-0"
+links:
+  repository: "https://github.com/vanvalenlab/torch-mesmer"
+  docker_registry: "ghcr.io"
+  documentation: "https://github.com/vanvalenlab/torch-mesmer#readme"
+runners:
+- type: "executable"
+  id: "executable"
+  docker_setup_strategy: "ifneedbepullelsecachedbuild"
+- type: "nextflow"
+  id: "nextflow"
+  directives:
+    label:
+    - "midtime"
+    - "midcpu"
+    - "highmem"
+    - "gpu"
+    tag: "$id"
+  auto:
+    simplifyInput: true
+    simplifyOutput: false
+    transcript: false
+    publish: false
+  config:
+    labels:
+      lowmem: "memory = 20.Gb"
+      midmem: "memory = 50.Gb"
+      highmem: "memory = 100.Gb"
+      lowcpu: "cpus = 5"
+      midcpu: "cpus = 15"
+      highcpu: "cpus = 30"
+      lowtime: "time = 1.h"
+      midtime: "time = 4.h"
+      hightime: "time = 8.h"
+      veryhightime: "time = 24.h"
+  debug: false
+  container: "docker"
+engines:
+- type: "docker"
+  id: "docker"
+  image: "openproblems/base_pytorch_nvidia:1"
+  namespace_separator: "/"
+  setup:
+  - type: "python"
+    user: false
+    pypi:
+    - "scikit-image>=0.25,<0.27"
+    upgrade: true
+  - type: "docker"
+    run:
+    - "pip install --no-cache-dir --no-deps \"torch-mesmer @ git+https://github.com/vanvalenlab/torch-mesmer@11bcf582846844d6a6d5aee282eb5bbd24eefd87\""
+  entrypoint: []
+  cmd: null
+- type: "native"
+  id: "native"
+build_info:
+  config: "src/methods_proteomics_segmentation/mesmer_segmentation/config.vsh.yaml"
+  runner: "executable"
+  engine: "docker|native"
+  output: "target/executable/methods_proteomics_segmentation/mesmer_segmentation"
+  executable: "target/executable/methods_proteomics_segmentation/mesmer_segmentation/mesmer_segmentation"
+  viash_version: "0.9.7"
+  git_commit: "6f57999dcb6f2c6e2111af20513a5ac4a1d68d7d"
+  git_remote: "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
+package_config:
+  name: "task_spatial_proteomics_preprocessing"
+  version: "build_main"
+  label: "Spatial Proteomics Preprocessing"
+  summary: "Benchmarking preprocessing workflows that turn multiplexed protein images\
+    \ into cell-by-protein matrices."
+  description: "Imaging-based spatial proteomics platforms - CyCIF, CODEX, MIBI, IMC\
+    \ - produce\nmultiplexed images in which each channel is an antibody-stained protein\
+    \ marker.\nTurning those images into cell-level protein profiles takes a chain\
+    \ of\npreprocessing choices: correcting the image, segmenting cells, aggregating\n\
+    pixel intensities per cell, applying quality control, and normalizing. Each\n\
+    choice changes the cell-by-protein matrix that every downstream analysis is\n\
+    built on, there is no established consensus on which to make, and the effect\n\
+    of any single one is rarely reported in isolation.\n\nThis task benchmarks those\
+    \ steps as interchangeable modules. The input is a\nSpatialData Zarr store holding\
+    \ a multichannel image and, optionally, reference\nsegmentation labels. The output\
+    \ is a standardized cell-by-protein AnnData\nobject together with preprocessing\
+    \ quality metrics. Methods within a module\nshare an argument contract, so a run\
+    \ can swap one module while holding the\nrest fixed.\n\nThe metrics are deliberately\
+    \ reference-free wherever possible: they score a\nresult against properties the\
+    \ data must satisfy if preprocessing is correct -\nevery segmented object should\
+    \ contain nuclear signal, nuclear stains repeated\nacross imaging cycles are the\
+    \ same physical nuclei and must agree within a\ncell, markers confined to incompatible\
+    \ lineages should rarely be co-positive,\nand expression should not be explained\
+    \ by how large a cell happened to be.\nThis matters because ground-truth segmentation\
+    \ masks are unavailable for most\nreal datasets, including the public exemplar\
+    \ this task is developed against.\n\nThe task stops at preprocessing. Cell-type\
+    \ annotation and biological\ninterpretation are treated as downstream consumers\
+    \ of the output rather than\nas benchmarked steps.\n\nThe metric implementations\
+    \ live in the `sprotmetrics` package\n(https://github.com/theislab/sprotmetrics);\
+    \ the components here are the Viash\ncontracts around them.\n"
+  info:
+    image: "thumbnail.svg"
+    test_resources:
+    - path: "lamin://openproblems-bio/openproblems-staging/collection/A6TUSDOHUtWUcMgC0000"
+      dest: "resources_test/task_spatial_proteomics_preprocessing/exemplar_001"
+      strip_prefix: "resources_test/task_spatial_proteomics_preprocessing/exemplar_001/"
+  repositories:
+  - type: "github"
+    name: "openproblems"
+    repo: "openproblems-bio/openproblems"
+    tag: "build/main"
+  viash_version: "0.9.7"
+  source: "src"
+  target: "target"
+  config_mods:
+  - ".runners[.type == \"nextflow\"].config.labels := { lowmem : \"memory = 20.Gb\"\
+    , midmem : \"memory = 50.Gb\", highmem : \"memory = 100.Gb\", lowcpu : \"cpus\
+    \ = 5\", midcpu : \"cpus = 15\", highcpu : \"cpus = 30\", lowtime : \"time = 1.h\"\
+    , midtime : \"time = 4.h\", hightime : \"time = 8.h\", veryhightime : \"time =\
+    \ 24.h\" }\n"
+  authors:
+  - name: "Julius Stein"
+    roles:
+    - "author"
+    info:
+      github: "juliusstein77"
+  - name: "Sergio Marco Salas"
+    roles:
+    - "author"
+    - "maintainer"
+    info:
+      github: "sergiomarco25"
+  keywords:
+  - "single-cell"
+  - "openproblems"
+  - "benchmark"
+  - "spatial proteomics"
+  - "multiplexed imaging"
+  - "preprocessing"
+  license: "MIT"
+  organization: "openproblems-bio"
+  references:
+    doi:
+    - "10.1038/s41592-021-01308-y"
+  links:
+    repository: "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
+    docker_registry: "ghcr.io"
+    issue_tracker: "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing/issues"

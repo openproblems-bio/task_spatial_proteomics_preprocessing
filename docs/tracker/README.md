@@ -14,7 +14,7 @@ To change anything, edit [`tracker.yaml`](tracker.yaml) in a pull request and ru
 |---|---|--:|--:|--:|--:|
 | [Infrastructure](#infrastructure) | `███████▒▒▒▒▒▒▒░░░░░░` | 2 | 2 | 2 | 1 |
 | [Image correction](#image-correction) | `████░░░░░░░░░░░░░░░░` | 3 | 0 | 12 | 2 |
-| [Segmentation](#segmentation) | `██████████░░░░░░░░░░` | 7 | 0 | 7 | 4 |
+| [Segmentation](#segmentation) | `███████████░░░░░░░░░` | 8 | 0 | 6 | 4 |
 | [Controls](#controls) | `██████████░░░░░░░░░░` | 2 | 0 | 2 | 0 |
 | [Aggregation](#aggregation) | `███████░░░░░░░░░░░░░` | 3 | 0 | 6 | 1 |
 | [Quality control](#quality-control) | `███████░░░░░░░░░░░░░` | 3 | 0 | 6 | 1 |
@@ -64,13 +64,13 @@ Datasets: 9 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 43 
 |---|---|---|---|---|---|
 | ⬜ To do | [CelloType](https://doi.org/10.1038/s41592-024-02513-1) | T1 | to write |  | Joint segmentation and classification transformer |
 | ⬜ To do | [InstanSeg](https://arxiv.org/abs/2408.15954) | T1 | to write: `pip instanseg-torch` |  | Channel-invariant, CPU-capable |
-| ⬜ To do | [Mesmer (DeepCell)](https://doi.org/10.1038/s41587-021-01094-0) | T1 | to write: `pip deepcell` |  | Nuclear + membrane whole-cell model; weights need a DeepCell access token |
 | ⬜ To do | [CellSAM](https://doi.org/10.1038/s41592-025-02879-w) | T2 | to write |  | Detector-prompted SAM, nuclear + membrane; heavy |
 | ⬜ To do | [ImPartial](https://arxiv.org/abs/2605.24128) | T2 | to write |  | Scribble-trained whole-cell model (preprint) |
 | ⬜ To do | [MEDIAR](https://arxiv.org/abs/2212.03465) | T2 | to write |  | NeurIPS 2022 challenge winner; not trained on multiplexed tissue |
 | ⬜ To do | UnMicst + S3segmenter | T2 | to write: `Docker` |  | MCMICRO; native nucleus/cytoplasm/cell masks |
 | ✅ Done | [Cellpose (cyto3 / nuclei)](https://doi.org/10.1038/s41592-020-01018-x) | T1 | copy from openproblems: `task_ist_preprocessing cellpose` |  | Classic Cellpose, nuclear and membrane markers by name |
 | ✅ Done | [Cellpose-SAM](https://doi.org/10.1101/2025.04.28.651001) | T1 | copy from openproblems: `task_ist_preprocessing cellposev4` |  | cellpose>=4 cpsam; GPU; CC-BY-NC weights |
+| ✅ Done | [Mesmer (DeepCell)](https://doi.org/10.1038/s41587-021-01094-0) | T1 | to write: `torch-mesmer (git)` |  | mesmer_segmentation, Van Valen lab PyTorch port with its 2026-11-10 weights (the TF weights are no longer downloadable); whole cells + matched nuclei, or nuclei without a membrane channel; gated Hugging Face weights need HF_TOKEN (Nextflow secret); not a default method |
 | ✅ Done | Nuclear expansion post-step | T1 | to write: `scikit-image` |  | --expansion_um on every nuclear method, sweepable through --method_parameters_yaml |
 | ✅ Done | StarDist | T1 | copy from openproblems: `task_ist_preprocessing stardist` |  | 2D_versatile_fluo nuclei with big-image tiling |
 | ✅ Done | Basic threshold |  | written here: `methods_proteomics_segmentation/basic_threshold_segmentation` |  | Quantile threshold on nuclear channel |

@@ -1,0 +1,118 @@
+__merge__: /src/api/comp_method_proteomics_segmentation.yaml
+
+name: mesmer_segmentation
+label: "Mesmer segmentation"
+summary: "Whole-cell and nuclear segmentation with DeepCell's Mesmer, as released by the Van Valen lab in PyTorch"
+description: |
+  Mesmer (DeepCell) is a PanopticNet trained on TissueNet, a large
+  human-annotated collection of multiplexed tissue images. It reads one
+  nuclear and one membrane/cytoplasm channel at 0.5 µm per pixel. For each
+  compartment it predicts an inner-distance map and pixel classes, then
+  separates the objects with a marker-based watershed.
+
+  **Which Mesmer.** This component runs `torch-mesmer`, the Van Valen lab's
+  PyTorch implementation, with its released weights
+  (`torch-mesmer_2026-11-10.pth`). The lab retrained these on TissueNet v1.1
+  with the paper's recipe. They are not the TensorFlow weights of the 2021
+  paper (`MultiplexSegmentation-9`): those were served by users.deepcell.org,
+  which was shut down in October 2026, and are not on Hugging Face. On the
+  TissueNet v1.1 test split the lab reports whole-cell F1 0.826 and nuclear F1
+  0.893, against 0.811 and 0.878 for the TensorFlow release. Its
+  post-processing defaults were tuned for these weights and differ from
+  deepcell's. Code and weights are pinned to fixed revisions.
+
+  **Channels.** The input is [nuclear, membrane], each a max-projection of
+  the markers named in `--nuclear_markers` and `--membrane_markers`.
+  - With a membrane channel, the labels are whole cells. Mesmer's own nuclei
+    are matched to them, so nucleus ids are cell ids (see
+    `--output_nucleus_labels`).
+  - Without a membrane channel, the membrane plane is left empty and the
+    labels are nuclei, which `--expansion_um` can grow into cells.
+
+  **Scale.** `--pixel_size_um` is passed to Mesmer as `image_mpp`, and Mesmer
+  resizes the image to its training resolution. If it is unset, the image is
+  assumed to be at 0.5 µm/px already.
+
+  **Weights and token.** The weights are on Hugging Face
+  (`vanvalenlab/torch-mesmer`). To download them you accept the repository's
+  non-commercial licence once with a Hugging Face account (approval is
+  automatic) and provide a token in `HF_TOKEN`. They are cached under
+  `~/.deepcell/models` (in the task directory when HOME is not writable) and
+  checked against the pinned file's sha256 before use. No image built from
+  this component contains them.
+  In Nextflow, pass the token as a secret with
+  `src/workflows/run_benchmark/mesmer_secret.config`.
+
+  **Self-agreement.** A dataset's reference masks may themselves come from
+  Mesmer. TONIC's very likely do: the Angelo lab's `ark` pipeline runs
+  Mesmer (still to be confirmed against the paper's methods). On such
+  datasets Mesmer is partly scored against itself, so read its agreement as
+  an upper bound.
+links:
+  documentation: "https://github.com/vanvalenlab/torch-mesmer#readme"
+  repository: "https://github.com/vanvalenlab/torch-mesmer"
+references:
+  doi: "10.1038/s41587-021-01094-0"
+
+arguments:
+  - name: --compartment
+    type: string
+    default: auto
+    choices: [auto, whole-cell, nuclear]
+    description: |
+      What the labels are. `auto` gives whole cells when a membrane channel
+      is found and nuclei otherwise. `whole-cell` without a membrane channel
+      is refused. `nuclear` segments nuclei and still feeds Mesmer the
+      membrane channel if there is one.
+  - name: --maxima_threshold
+    type: double
+    required: false
+    description: |
+      Post-processing: the lowest peak of the inner-distance map that seeds an
+      object. Lower values find more (and more split) objects. If unset,
+      torch-mesmer's default for the chosen compartment applies (0.1
+      whole-cell, 0.05 nuclear). It tunes the compartment of `--output_labels`
+      only: in whole-cell mode the nuclei use torch-mesmer's nuclear defaults.
+  - name: --interior_threshold
+    type: double
+    required: false
+    description: |
+      Post-processing: the interior probability above which a pixel belongs to
+      an object. Lower values give larger objects. If unset, torch-mesmer's
+      default applies (0.2). Like `--maxima_threshold`, it tunes the
+      compartment of `--output_labels` only.
+  - name: --batch_size
+    type: integer
+    default: 4
+    description: "Number of 256x256 tiles predicted at once. Affects memory, not the result."
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/utils/segmentation_utils.py
+
+engines:
+  - type: docker
+    image: openproblems/base_pytorch_nvidia:1
+    setup:
+      # The base image already has torch, torchvision, scipy and
+      # huggingface_hub; upgrading the latter would break its datasets and
+      # tokenizers pins.
+      - type: python
+        pypi:
+          # torch-mesmer calls remove_small_objects(min_size=...), deprecated
+          # in 0.26 and due to be removed; >=0.25 for footprint_rectangle
+          - "scikit-image>=0.25,<0.27"
+      # --no-deps: the package also lists training dependencies, and pip would
+      # otherwise replace the image's CUDA build of torch. Inference needs only
+      # torch, torchvision, scipy, scikit-image and huggingface_hub.
+      - type: docker
+        run:
+          - pip install --no-cache-dir --no-deps "torch-mesmer @ git+https://github.com/vanvalenlab/torch-mesmer@11bcf582846844d6a6d5aee282eb5bbd24eefd87"
+  - type: native
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [ midtime, midcpu, highmem, gpu ]

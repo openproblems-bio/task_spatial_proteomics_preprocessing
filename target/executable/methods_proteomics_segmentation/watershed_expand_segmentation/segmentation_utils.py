@@ -245,6 +245,59 @@ def expand_nuclei(nuclei: np.ndarray, expansion_um: float, pixel_size) -> tuple[
     return expand_labels(nuclei, distance=distance_px).astype(np.int32), distance_px
 
 
+def match_nuclei_to_cells(cells: np.ndarray, nuclei: np.ndarray) -> np.ndarray:
+    """Renumber a separately segmented nucleus mask to the ids of its cells.
+
+    Models such as Mesmer label nuclei and whole cells independently, while
+    `--output_nucleus_labels` needs each nucleus to carry its cell's id. Each
+    nucleus goes to the cell it overlaps most (ties: the lower cell id) and is
+    clipped to that cell. A cell keeps one nucleus, the one with the largest
+    overlap (ties: the lower nucleus id); other nuclei, and nuclei outside
+    every cell, are dropped. Cells without a nucleus keep none.
+    """
+    cells = np.asarray(cells)
+    nuclei = np.asarray(nuclei)
+    if cells.shape != nuclei.shape:
+        raise ValueError(f"Cell mask {cells.shape} and nucleus mask {nuclei.shape} differ in shape.")
+    for what, mask in (("Cell", cells), ("Nucleus", nuclei)):
+        if not np.issubdtype(mask.dtype, np.integer):
+            raise ValueError(f"{what} mask must hold integer labels, got {mask.dtype}.")
+        if mask.size and mask.min() < 0:
+            raise ValueError(f"{what} mask contains negative labels.")
+    if cells.size and cells.max() > np.iinfo(np.int32).max:
+        raise ValueError("Cell ids must fit in int32; renumber the cells with finalize_labels first.")
+    matched = np.zeros(cells.shape, dtype=np.int32)
+    both = (cells > 0) & (nuclei > 0)
+    if not both.any():
+        return matched
+
+    pairs = np.stack([nuclei[both], cells[both]]).astype(np.int64)
+    (nuc_ids, cell_ids), overlap = np.unique(pairs, axis=1, return_counts=True)
+
+    # the best cell for each nucleus: sort by nucleus, then overlap descending
+    order = np.lexsort((cell_ids, -overlap, nuc_ids))
+    first = np.r_[True, np.diff(nuc_ids[order]) != 0]
+    best = order[first]
+    nuc_best, cell_best, overlap_best = nuc_ids[best], cell_ids[best], overlap[best]
+
+    # the best nucleus for each cell among the nuclei that chose it
+    order = np.lexsort((nuc_best, -overlap_best, cell_best))
+    first = np.r_[True, np.diff(cell_best[order]) != 0]
+    keep = order[first]
+
+    # map kept nucleus ids to their cells without a table sized by the largest id
+    kept_nuc = nuc_best[keep]
+    order = np.argsort(kept_nuc)
+    kept_nuc, kept_cell = kept_nuc[order], cell_best[keep][order]
+    flat = nuclei[both].astype(np.int64)
+    pos = np.clip(np.searchsorted(kept_nuc, flat), 0, kept_nuc.size - 1)
+    target = np.where(kept_nuc[pos] == flat, kept_cell[pos], 0)
+    # clip each kept nucleus to its own cell
+    target[target != cells[both]] = 0
+    matched[both] = target
+    return matched
+
+
 def write_outputs(par, labels, method: str, params: dict, channel_info=None, *, nuclei=None, objects=None):
     """Save the masks and, if requested, the metadata JSON.
 

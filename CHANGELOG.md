@@ -316,6 +316,42 @@ carried across.
   passes `SEGMENTATION_NUCLEAR_MARKERS`, `MEMBRANE_MARKERS` and
   `PIXEL_SIZE_UM`.
 
+### Mesmer
+
+* New method `mesmer_segmentation` runs Mesmer through `torch-mesmer`, the
+  Van Valen lab's PyTorch implementation, with its released weights
+  (`torch-mesmer_2026-11-10.pth`), on the [nuclear, membrane] channels.
+  `--pixel_size_um` becomes Mesmer's `image_mpp`; without a pixel size the
+  image is taken to be at Mesmer's 0.5 µm/px. With a membrane channel the
+  labels are whole cells, and Mesmer's separately predicted nuclei go to
+  `--output_nucleus_labels` with their cells' ids. Without one the labels are
+  nuclei, which `--expansion_um` can grow. `--compartment` overrides the
+  choice, and `--maxima_threshold` and `--interior_threshold` tune the
+  post-processing. It uses a GPU when there is one.
+* **Not the paper's weights.** The TensorFlow release of the 2021 paper
+  (`deepcell`, `MultiplexSegmentation-9`) can no longer be downloaded:
+  users.deepcell.org was shut down in October 2026, and the lab now hosts
+  only the PyTorch weights on Hugging Face. These were retrained on TissueNet
+  v1.1 with the paper's recipe; the lab reports whole-cell F1 0.826 and
+  nuclear F1 0.893 on its test split, against 0.811 and 0.878 for the
+  TensorFlow release. The code is pinned to torch-mesmer commit `11bcf58` and
+  the weights to Hugging Face revision `09cebe0`.
+* The weights are in the gated repository `vanvalenlab/torch-mesmer`: accept
+  its non-commercial licence once (approval is automatic) and provide a token
+  in `HF_TOKEN`. No image contains them. In Nextflow the token is a secret:
+  `nextflow secrets set HF_TOKEN <token>` locally or a Seqera workspace
+  secret, plus `-c src/workflows/run_benchmark/mesmer_secret.config`, which
+  hands it to the Mesmer tasks only. Mesmer is therefore not a default
+  segmentation method. Without the token the component stops with
+  instructions, and its CI test checks that message and skips the model
+  checks.
+* New shared helper `match_nuclei_to_cells` in `segmentation_utils.py` gives
+  separately segmented nuclei their cells' ids (largest overlap, clipped to
+  the cell, one nucleus per cell), for InstanSeg next.
+* TONIC's reference masks very likely come from Mesmer (the Angelo lab's
+  `ark` pipeline; to be confirmed), so Mesmer's agreement there is an upper
+  bound.
+
 ### Known gaps
 
 * exemplar-001, the seven `from_lamin.yaml` datasets and the exemplar-001 test
