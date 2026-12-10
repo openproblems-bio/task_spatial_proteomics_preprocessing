@@ -36,6 +36,15 @@ argument_groups:
         required: false
         default: "mean"
         description: "Legacy configurable aggregation statistic. Dedicated benchmark methods ignore this argument."
+      - name: "--pixel_size_um"
+        type: double
+        direction: input
+        required: false
+        description: |
+          Physical size of one pixel of the input image, in µm. Used by methods
+          that work at a fixed physical scale: `nimbus_aggregation` resizes the
+          image to the pixel size its model was trained at. Methods that only
+          summarise pixel intensities ignore it.
 
   - name: Outputs
     arguments:

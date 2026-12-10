@@ -17,8 +17,8 @@ info:
     rather than by editing the workflow. `--default_methods` names one method
     per step; a method that is not a default is run only in combination with the
     defaults, so the run varies one step at a time instead of taking the full
-    cross-product. With the shipped defaults that is 20 chains rather than the
-    1764 a cross-product would give, and each non-baseline chain differs from the
+    cross-product. With the shipped defaults that is 21 chains rather than the
+    2352 a cross-product would give, and each non-baseline chain differs from the
     baseline in exactly one step, which is what makes a difference in a metric
     attributable.
 
@@ -122,7 +122,12 @@ argument_groups:
       - name: "--aggregation_methods"
         type: string
         multiple: true
-        default: [mean_intensity_aggregation, sum_intensity_aggregation, median_intensity_aggregation]
+        description: |
+          `nimbus_aggregation` writes per-cell marker-positivity confidences in
+          [0, 1] rather than intensities, and like the deep-learning segmenters
+          it runs on CPU when no GPU is available, which is slow on whole-slide
+          images.
+        default: [mean_intensity_aggregation, sum_intensity_aggregation, median_intensity_aggregation, nimbus_aggregation]
       - name: "--qc_methods"
         type: string
         multiple: true
@@ -163,9 +168,12 @@ argument_groups:
         description: |
           Physical size of one pixel of the image, in µm. Passed to the
           image-derived segmentation methods so that their physical-size
-          parameters (`*_um`) mean the same on every dataset. The dataset
-          scripts in `scripts/create_resources/` write it to each dataset's
-          state.yaml. Unset, the methods use their pixel defaults.
+          parameters (`*_um`) mean the same on every dataset, and to the
+          aggregation methods, where `nimbus_aggregation` uses it to resize the
+          image to its model's pixel size. The dataset scripts in
+          `scripts/create_resources/` write it to each dataset's state.yaml.
+          Unset, the segmentation methods use their pixel defaults and Nimbus
+          assumes a 20x acquisition.
 
           Not read from the store's `micrometers_per_unit` attr here, because
           that is the size of one coordinate unit, and a pixel spans one unit
@@ -261,6 +269,7 @@ dependencies:
   - name: methods_protein_aggregation/mean_intensity_aggregation
   - name: methods_protein_aggregation/sum_intensity_aggregation
   - name: methods_protein_aggregation/median_intensity_aggregation
+  - name: methods_protein_aggregation/nimbus_aggregation
   - name: methods_proteomics_qc/no_qc_filter
   - name: methods_proteomics_qc/basic_qc_filter
   - name: methods_proteomics_qc/adaptive_quantile_qc_filter

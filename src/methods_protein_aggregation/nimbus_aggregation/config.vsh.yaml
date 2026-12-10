@@ -1,0 +1,118 @@
+__merge__: /src/api/comp_method_protein_aggregation_arrays.yaml
+
+name: nimbus_aggregation
+namespace: methods_protein_aggregation
+
+label: "Nimbus marker positivity"
+summary: "Score per-cell marker positivity with the pretrained Nimbus model instead of averaging pixel intensities."
+description: |
+  Nimbus is a U-Net trained on the Pan-Multiplex dataset (MIBI-TOF, CODEX and
+  Vectra images from four organ systems) to make human-like calls of whether a
+  cell is positive for a marker. For every channel it sees the
+  quantile-normalized image together with a binary map of cell interiors derived
+  from the segmentation, predicts a pixel-wise positivity confidence, and the
+  confidence is averaged over each cell. The resulting matrix holds one score in
+  [0, 1] per cell and marker, not an intensity, so this method tests whether
+  replacing integrated intensity with learned positivity changes what downstream
+  QC, normalization and metrics see.
+
+  The inference is Nimbus-Inference's own `predict_fovs`, fed from the task's
+  in-memory arrays instead of TIFF files, with the package defaults from its
+  prediction notebook (per-channel normalization by the 0.999 quantile of
+  positive pixels, test-time augmentation) except for the resize. Nimbus
+  assumes a 20x acquisition and halves the image; here the image is instead
+  resized so that its pixel size matches the one the model was trained at,
+  using `--pixel_size_um` (which `run_benchmark` passes from the dataset's
+  state.yaml), and the 20x assumption is only the fallback for datasets
+  without one. The checkpoint is pinned to `V1.pt` at a fixed Hugging Face
+  revision and baked into the image, where the package default (`latest`)
+  would re-resolve against the Hub on every run.
+
+  Nimbus was trained on whole-cell masks. Nuclear-only segmentations (StarDist,
+  Cellpose `nuclei`) leave membrane and cytoplasmic signal outside the cells it
+  scores. As with the other aggregation methods, `--stat` is ignored.
+references:
+  doi: "10.1038/s41592-025-02826-9"
+links:
+  repository: "https://github.com/angelolab/Nimbus-Inference"
+  documentation: "https://nimbus-inference.readthedocs.io/en/latest/"
+
+arguments:
+  - name: --model_pixel_size
+    type: double
+    default: 0.8
+    description: >-
+      Pixel size, in micrometres, that the image is resized to for the model:
+      by pixel_size_um / model_pixel_size before prediction, with the
+      prediction mapped back to the original grid.
+      Nimbus's training data were 20x acquisitions at about 0.38-0.50 um/px
+      (CODEX 0.377, MIBI-TOF about 0.39, Vectra about 0.50), each halved per
+      axis before training, so the model saw about 0.75-1.0 um/px. 0.8 is the
+      middle of the CODEX and MIBI-TOF data, which make up three of the five
+      training datasets.
+  - name: --magnification
+    type: integer
+    required: false
+    description: >-
+      Objective magnification, used only when --pixel_size_um is unset.
+      Nimbus resizes by 10 / magnification, which assumes every platform has
+      the same pixel size at a given objective. Without either, 20 (the
+      Nimbus-Inference default) is assumed.
+  - name: --normalization_quantile
+    type: double
+    default: 0.999
+    description: >-
+      Quantile of each channel's positive pixels that the channel is divided by
+      before clipping to [0, 1]. Nimbus default.
+  - name: --test_time_augmentation
+    type: boolean
+    default: true
+    description: >-
+      Average predictions over rotated and flipped copies of the input. Several
+      times slower; the Nimbus authors suggest disabling it on CPU-only
+      machines.
+  - name: --batch_size
+    type: integer
+    default: 4
+    description: >-
+      Tiles per forward pass for images larger than 1024 px after rescaling.
+      Lower it if the GPU runs out of memory.
+  - name: --device
+    type: string
+    default: "auto"
+    choices: [ auto, cpu, cuda, mps ]
+    description: >-
+      Torch device. "auto" uses CUDA or MPS when available and the CPU
+      otherwise.
+
+resources:
+  - type: python_script
+    path: script.py
+
+engines:
+  - type: docker
+    image: openproblems/base_pytorch_nvidia:1
+    setup:
+      - type: python
+        pypi:
+          # Nimbus-Inference requires numpy<2, which anndata 0.12 still accepts.
+          # pip reports the downgrade as a conflict with the base image's scanpy
+          # and umap-learn; this component imports neither.
+          - "Nimbus-Inference==0.0.5"
+          - "anndata>=0.12.0,<0.13"
+          - pandas
+          - scikit-image
+      # Bake the pinned checkpoint into the package's assets directory, which
+      # is where Nimbus loads named checkpoints from, so runtime tasks (and CI
+      # without network access) never contact the Hugging Face Hub. Keep the
+      # revision in sync with NIMBUS_REVISION in script.py. Viash writes this
+      # into the Dockerfile unescaped, so it has to stay on one line.
+      - type: python
+        script: import pathlib, nimbus_inference, huggingface_hub; assets = pathlib.Path(nimbus_inference.__file__).resolve().parent / "assets"; assets.mkdir(parents=True, exist_ok=True); huggingface_hub.hf_hub_download(repo_id="JLrumberger/Nimbus-Inference", filename="V1.pt", revision="3affc9e774d68408701e44ed6136b1e13503c639", local_dir=str(assets))
+  - type: native
+
+runners:
+  - type: executable
+  - type: nextflow
+    directives:
+      label: [ midtime, midcpu, highmem, gpu ]

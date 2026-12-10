@@ -16,7 +16,7 @@ To change anything, edit [`tracker.yaml`](tracker.yaml) in a pull request and ru
 | [Image correction](#image-correction) | `████░░░░░░░░░░░░░░░░` | 3 | 0 | 12 | 2 |
 | [Segmentation](#segmentation) | `███████████░░░░░░░░░` | 8 | 0 | 6 | 4 |
 | [Controls](#controls) | `██████████░░░░░░░░░░` | 2 | 0 | 2 | 0 |
-| [Aggregation](#aggregation) | `███████░░░░░░░░░░░░░` | 3 | 0 | 6 | 1 |
+| [Aggregation](#aggregation) | `█████████░░░░░░░░░░░` | 4 | 0 | 5 | 1 |
 | [Quality control](#quality-control) | `███████░░░░░░░░░░░░░` | 3 | 0 | 6 | 1 |
 | [Normalization](#normalization) | `████████▒░░░░░░░░░░░` | 6 | 1 | 9 | 3 |
 
@@ -98,8 +98,8 @@ Datasets: 9 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 43 
 | ⬜ To do | [Mask resampling → median](https://doi.org/10.64898/2025.12.16.693927) | T1 | to write: `retogerber/cautils` |  | Same benchmark as above |
 | ⬜ To do | [REDSEA](https://doi.org/10.3389/fimmu.2021.652631) | T1 | to write: `Python port or SPACEc` |  | Lateral spillover correction from shared cell boundaries |
 | ⬜ To do | [Spatial smoothing → mean](https://doi.org/10.64898/2025.12.16.693927) | T1 | to write: `retogerber/cautils` |  | Best simple spillover correction in Gerber et al. (preprint) |
-| ⬜ To do | Nimbus marker positivity | T2 | to write |  | Pretrained positivity classifier; alternative output |
 | ⬜ To do | Trimmed mean / upper quantile | T2 | to write: `numpy` |  | Robust per-mask statistics |
+| ✅ Done | [Nimbus marker positivity](https://doi.org/10.1038/s41592-025-02826-9) | T2 | written here: `methods_protein_aggregation/nimbus_aggregation` |  | Pretrained positivity classifier; X holds per-cell confidence in [0, 1], not intensity |
 | ✅ Done | Mean intensity |  | written here: `methods_protein_aggregation/mean_intensity_aggregation` |  |  |
 | ✅ Done | Median intensity |  | written here: `methods_protein_aggregation/median_intensity_aggregation` |  |  |
 | ✅ Done | Sum intensity |  | written here: `methods_protein_aggregation/sum_intensity_aggregation` |  |  |

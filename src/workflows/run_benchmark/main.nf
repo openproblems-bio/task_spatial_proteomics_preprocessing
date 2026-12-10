@@ -166,7 +166,8 @@ workflow run_wf {
   aggr_methods = [
     mean_intensity_aggregation,
     sum_intensity_aggregation,
-    median_intensity_aggregation
+    median_intensity_aggregation,
+    nimbus_aggregation
   ]
 
   aggr_ch = segm_ch
@@ -177,11 +178,16 @@ workflow run_wf {
         comp.config.name == state.current_method_id
       },
       fromState: { id, state, comp ->
-        [
+        def args = [
           input_image: state.output_image,
           input_labels: state.output_labels,
           input_markers: state.output_markers
-        ] + state.current_method_args
+        ]
+        // nimbus_aggregation resizes the image to its model's pixel size
+        if (state.pixel_size_um) {
+          args.pixel_size_um = state.pixel_size_um
+        }
+        args + state.current_method_args
       },
       toState: { id, out_dict, state, comp ->
         recordStep(state, "aggregation", id) + [

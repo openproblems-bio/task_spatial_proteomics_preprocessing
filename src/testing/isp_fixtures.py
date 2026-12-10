@@ -85,6 +85,48 @@ def make_markers_json(path, markers=None):
     return markers
 
 
+def make_positivity_fixture(image_path, labels_path, markers_path, seed: int = 0):
+    """Write an image whose per-cell marker positivity is known by construction.
+
+    The 64x64 fixture is too small for a learned classifier such as Nimbus, which
+    works at 10x and needs cells several pixels across to judge. This one is
+    192x192 with 16 cells of radius 9 on a grid: `DNA` lights every cell, `A` only
+    the odd-numbered cells and `B` only the even-numbered ones, so a swapped
+    channel or a cell matched to the wrong row cannot pass.
+
+    Returns ``(image, labels, markers, positive)``, where ``positive[marker]`` is a
+    boolean array over cells 1..n.
+    """
+    import json
+
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    size, radius, step = 192, 9, 48
+    markers = ["DNA", "A", "B"]
+    image = (rng.random((len(markers), size, size)) * 5.0).astype(np.float32)
+    labels = np.zeros((size, size), dtype=np.int32)
+
+    yy, xx = np.ogrid[:size, :size]
+    cell = 0
+    for cy in range(step // 2, size, step):
+        for cx in range(step // 2, size, step):
+            cell += 1
+            disk = (yy - cy) ** 2 + (xx - cx) ** 2 <= radius**2
+            labels[disk] = cell
+            image[0][disk] += 300.0
+            image[1 if cell % 2 else 2][disk] += 300.0
+
+    odd = np.arange(1, cell + 1) % 2 == 1
+    positive = {"DNA": np.ones(cell, dtype=bool), "A": odd, "B": ~odd}
+
+    np.save(image_path, image)
+    np.save(labels_path, labels)
+    with open(markers_path, "w") as f:
+        json.dump({"method": "fixture", "image_key": "positivity_fixture", "markers": markers}, f)
+    return image, labels, markers, positive
+
+
 def make_cell_by_protein(
     path,
     n_cells: int = 40,
