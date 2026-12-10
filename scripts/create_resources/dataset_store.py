@@ -219,7 +219,9 @@ def artifact_key(dataset_id: str) -> str:
     return f"resources/{TASK}/datasets/{dataset_id}/{STORE_NAME}"
 
 
-PANEL_KEYS = ("nuclear_markers", "segmentation_nuclear_markers", "membrane_markers", "exclusive_pairs")
+PANEL_KEYS = ("nuclear_markers", "segmentation_nuclear_markers", "membrane_markers", "exclusive_pairs",
+              "marker_compartments")
+COMPARTMENTS = ("nuclear", "cytoplasmic", "membrane")
 
 
 def publish(store: Path, summary: dict, description: str, *, dry_run: bool, panel: dict | None = None) -> str | None:
@@ -271,7 +273,14 @@ def check_panel(panel: dict, markers: list[str]) -> dict:
     missing = []
     for key, value in panel.items():
         for item in str(value).split(","):
-            for name in item.split(":") if key == "exclusive_pairs" else [item]:
+            if key == "marker_compartments":
+                name, _, compartment = item.rpartition(":")
+                if compartment.strip() not in COMPARTMENTS:
+                    raise SystemExit(f"marker_compartments: {item.strip()!r} needs one of {COMPARTMENTS}")
+                names = [name]
+            else:
+                names = item.split(":") if key == "exclusive_pairs" else [item]
+            for name in names:
                 if name.strip() not in markers:
                     missing.append(f"{key}: {name.strip()!r}")
     if missing:

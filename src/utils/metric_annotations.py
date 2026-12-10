@@ -67,3 +67,39 @@ def score_uns(scores: Mapping[str, float]) -> dict[str, np.ndarray]:
         "metric_values": np.array([scores[m] for m in metric_ids], dtype=float),
         **annotate(metric_ids),
     }
+
+
+def qc_variants(once, data, qc_column: str) -> dict[str, float]:
+    """`once(None)`, then `once(passing cells)` with every id suffixed `_qc_pass`.
+
+    The same pattern the sprotmetrics family functions follow, for metrics a
+    component adds next to a family function: QC annotates rather than filters,
+    so the second pass is what lets the QC axis move the score. When the QC
+    column is absent or selects nothing, the variants are NaN rather than a
+    copy of the all-cell values.
+    """
+    out = dict(once(None))
+    passed = None
+    if hasattr(data, "obs") and qc_column in data.obs.columns:
+        passed = np.asarray(data.obs[qc_column].to_numpy()).astype(bool)
+    if passed is not None and passed.any():
+        over_qc = once(passed)
+    else:
+        over_qc = dict.fromkeys(out, float("nan"))
+    out.update({f"{k}_qc_pass": v for k, v in over_qc.items()})
+    return out
+
+
+def split_qc(scores: Mapping[str, float]) -> tuple[dict[str, float], dict[str, float]]:
+    """A family's scores as (all-cell ids, `_qc_pass` ids), each keeping its order."""
+    base = {k: v for k, v in scores.items() if not k.endswith("_qc_pass")}
+    qc = {k: v for k, v in scores.items() if k.endswith("_qc_pass")}
+    return base, qc
+
+
+def finite_summary(values, *reductions: str) -> dict[str, float]:
+    """`median`/`min`/`max` of the finite entries of a per-marker array; NaN when none are."""
+    values = np.asarray(values, dtype=float)
+    finite = values[np.isfinite(values)] if values.size else values
+    funcs = {"median": np.median, "min": np.min, "max": np.max}
+    return {r: float(funcs[r](finite)) if finite.size else float("nan") for r in reductions}

@@ -82,6 +82,9 @@ expected = [
     "median_marker_gini",
     "median_signal_to_background_ratio",
     "median_cellular_specificity",
+    "nuclear_signal_containment",
+    "median_signal_drop_on_aggregation",
+    "max_signal_drop_on_aggregation",
 ]
 missing = [m for m in expected if m not in ids]
 assert not missing, f"missing metrics: {missing}"
@@ -103,6 +106,14 @@ for bounded in ["median_intracell_coverage", "median_marker_gini", "median_cellu
 # would mean the threshold was not applied at all, which was true of the
 # prototype this is adapted from.
 assert reported["median_intracell_coverage"] < 1.0 or reported["median_intracell_coverage"] > 0.0
+# The nuclear channels are bright exactly where the labels are, so most of
+# their signal lies inside the masks; the QC-passing cells hold less of it.
+assert 0.5 < reported["nuclear_signal_containment"] <= 1.0, reported["nuclear_signal_containment"]
+assert reported["nuclear_signal_containment_qc_pass"] <= reported["nuclear_signal_containment"]
+assert list(out.uns["nuclear_markers"]) == list(isp_fixtures.NUCLEAR_MARKERS)
+# Every fixture cell has a positive aggregated value, so nothing was dropped.
+assert reported["median_signal_drop_on_aggregation"] == 0.0
+assert 0.0 <= reported["max_signal_drop_on_aggregation"] <= 1.0
 
 print(">> Checking the QC-passing variants", flush=True)
 paired = [i for i in ids if i.endswith("_qc_pass")]

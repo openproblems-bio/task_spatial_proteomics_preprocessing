@@ -1,0 +1,72 @@
+namespace: metrics_proteomics
+info:
+  type: metric
+  subtype: proteomics_marker_characterisation
+  type_info:
+    label: "Proteomics marker characterisation"
+    summary: "Whether each marker sits in the cell compartment it should"
+    description: |
+      A nuclear protein measured mostly in the cytoplasm, or a membrane protein
+      measured in the nucleus, points at a segmentation or registration error.
+      These metrics compare each marker's mean intensity inside the nucleus
+      with the rest of the cell, using the nucleus mask the segmentation step
+      writes next to the cell mask.
+
+      Computed from pixels, like `signal_background`. No QC-passing variants:
+      the comparison is made over all cell and nucleus pixels at once.
+arguments:
+  - name: "--input_image"
+    type: file
+    direction: input
+    required: true
+    description: "Corrected image as a numpy array in channel-y-x format."
+  - name: "--input_labels"
+    type: file
+    direction: input
+    required: true
+    description: "Whole-cell label mask as a numpy array, aligned with the image."
+  - name: "--input_nucleus_labels"
+    type: file
+    direction: input
+    required: true
+    description: "Nucleus label mask as a numpy array, aligned with the image. All zero when the segmentation method has no nucleus mask; the metrics are then NaN."
+  - name: "--input_markers"
+    type: file
+    direction: input
+    required: false
+    description: "JSON file with marker names, either a list or under the key markers."
+  - name: "--marker_compartments"
+    type: string
+    direction: input
+    required: false
+    default: null
+    description: |
+      Comma-separated expected compartment per marker, each as MARKER:COMPARTMENT
+      with COMPARTMENT one of `nuclear`, `cytoplasmic` or `membrane`, for
+      example `DAPI:nuclear,CD45:membrane,Ki67:nuclear`. Markers left out are
+      skipped. `hpa_localisation_agreement` is NaN when unset, rather than
+      guessed for an unknown panel. Set per dataset, from the Human Protein
+      Atlas or the panel's own annotation.
+  - name: "--nuclear_threshold"
+    type: double
+    direction: input
+    required: false
+    default: 1.2
+    description: "Nucleus-over-rest ratio above which a marker is called nuclear."
+  - name: "--cytoplasmic_threshold"
+    type: double
+    direction: input
+    required: false
+    default: 0.8
+    description: "Ratio below which a marker is called cytoplasmic or membrane. Between the two thresholds it counts as a mismatch."
+  - name: "--output"
+    __merge__: /src/api/file_score.yaml
+    type: file
+    direction: output
+    required: true
+    description: "Output AnnData with uns['metric_ids'] and uns['metric_values']."
+
+test_resources:
+  - type: python_script
+    path: /src/testing/test_marker_characterisation.py
+  - path: /src/testing/isp_fixtures.py

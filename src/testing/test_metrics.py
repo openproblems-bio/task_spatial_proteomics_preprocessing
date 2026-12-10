@@ -72,6 +72,8 @@ extra_args = {
         "--exclusive_pairs", ":".join(isp_fixtures.EXCLUSIVE_PAIR),
         "--n_neighbors", "4",
         "--random_state", "0",
+        # 2 x 2 tiles keep at least 20 of the fixture's cells per tile
+        "--n_tiles", "2",
     ],
     "technical_covariates": [
         "--layer", "normalized",
@@ -122,14 +124,18 @@ expected_ids = {
         "median_marker_cv",
         "median_marker_zero_fraction",
         "median_marker_coverage",
+        "median_marker_bimodality",
+        "min_marker_bimodality",
     ],
     "normalization_diagnostics": ["raw_total_cv", "normalized_total_cv", "total_cv_ratio_norm_over_raw"],
-    "cluster_separability": ["silhouette_cell_type"],
+    "cluster_separability": ["silhouette_cell_type", "clustering_stability"],
     "segmentation_quality": [
         "dapi_positive_ratio",
         "replicate_correlation",
         "mutually_exclusive_coexpression_ratio",
         "spillover_ratio",
+        "median_tile_cv",
+        "max_tile_cv",
     ],
     "technical_covariates": [
         "variance_explained_by_covariate_normalized",
@@ -159,6 +165,7 @@ if name == "basic":
 if name == "marker_distribution":
     for bounded in ["median_marker_zero_fraction", "median_marker_coverage"]:
         assert 0.0 <= reported[bounded] <= 1.0, f"{bounded} is out of [0, 1]: {reported[bounded]}"
+    assert 0.0 <= reported["min_marker_bimodality"] <= reported["median_marker_bimodality"]
 
 if name == "normalization_diagnostics":
     assert reported["raw_total_cv"] > 0, "the fixture has variable totals, so raw CV must be positive"
@@ -177,6 +184,8 @@ if name == "cluster_separability":
     # which caps how separable they can look - so require clearly positive
     # rather than near-perfect.
     assert score > 0.3, f"expected clearly separated fixture clusters, got silhouette {score}"
+    stability = reported["clustering_stability"]
+    assert -1.0 <= stability <= 1.0, f"adjusted Rand index out of range: {stability}"
 
 if name == "segmentation_quality":
     # The fixture's two nuclear channels are the same signal restained, so
@@ -195,6 +204,7 @@ if name == "segmentation_quality":
         f"{reported['mutually_exclusive_coexpression_ratio']}"
     )
     assert reported["spillover_ratio"] > 0
+    assert 0.0 <= reported["median_tile_cv"] <= reported["max_tile_cv"]
 
 if name == "technical_covariates":
     bounded = ["marker_variance_evenness"]

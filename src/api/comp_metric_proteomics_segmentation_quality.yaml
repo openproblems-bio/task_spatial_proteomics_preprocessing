@@ -16,7 +16,10 @@ info:
           nuclei, so within one correctly delineated cell they must agree;
         - markers restricted to mutually exclusive lineages should rarely be
           co-positive in the same cell;
-        - a marker positive in one cell should not appear in its neighbours.
+        - a marker positive in one cell should not appear in its neighbours;
+        - a marker's mean should not depend on where in the crop a cell sits
+          (`median_tile_cv`, `max_tile_cv`: shading that image correction
+          should remove, though real tissue structure raises it too).
 
       Reported over all cells and over the QC-passing subset.
 arguments:
@@ -72,6 +75,16 @@ arguments:
     required: false
     default: 0
     description: "Random seed used for subsampling."
+  - name: "--n_tiles"
+    type: integer
+    direction: input
+    required: false
+    default: 4
+    description: |
+      Tiles per side of the grid over the cell centroids for `median_tile_cv` and
+      `max_tile_cv`: the coefficient of variation of each marker's mean across
+      tiles. Tiles with fewer than 20 cells are skipped, so keep n_tiles^2 well
+      below the number of cells.
   - name: "--output"
     __merge__: /src/api/file_score.yaml
     type: file

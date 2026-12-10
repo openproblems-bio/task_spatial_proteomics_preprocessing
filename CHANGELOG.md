@@ -13,8 +13,9 @@ carried across.
   argument contract: `methods_image_correction`, `methods_proteomics_segmentation`,
   `methods_protein_aggregation`, `methods_proteomics_qc`,
   `methods_proteomics_normalization`.
-* Six metric families in `metrics_proteomics`, wrapping
-  [`sprotmetrics`](https://github.com/theislab/sprotmetrics) `0.1.0`.
+* Nine metric components in `metrics_proteomics`, wrapping
+  [`sprotmetrics`](https://github.com/theislab/sprotmetrics) `0.1.0`. Every
+  metric `sprotmetrics` registers is now computed in the workflow.
 
 ### Segmentation methods ported from task_ist_preprocessing
 
@@ -315,6 +316,37 @@ carried across.
   methods segment whole cells there. `src/workflows/run_benchmark/test.sh`
   passes `SEGMENTATION_NUCLEAR_MARKERS`, `MEMBRANE_MARKERS` and
   `PIXEL_SIZE_UM`.
+
+### Remaining sprotmetrics metrics wired
+
+The seven metrics that `sprotmetrics` 0.1.0 registers but no component
+reported are now computed in `run_benchmark`. Where the family function does
+not include them, the component computes them next to it, with the same
+`_qc_pass` variants (`qc_variants` in `src/utils/metric_annotations.py`).
+
+* `marker_distribution` adds `median_marker_bimodality` and
+  `min_marker_bimodality`: whether a marker can still be split into positive
+  and negative cells.
+* `segmentation_quality` adds `median_tile_cv` and `max_tile_cv`: how much a
+  marker's mean varies across a grid of tiles over the crop, which shading
+  raises. New argument `--n_tiles` (default 4).
+* `signal_background` adds `nuclear_signal_containment`, the share of the
+  nuclear signal inside any mask (the only metric that sees cells the
+  segmentation missed), and `median/max_signal_drop_on_aggregation`, the share
+  of cells with positive pixels whose aggregated value is zero. New argument
+  `--nuclear_markers`; the drop metrics read the QC table and are NaN without
+  it.
+* New component `cluster_separability`: `silhouette_cell_type`, which is NaN
+  until a dataset carries `obs['cell_type']`, and `clustering_stability`, the
+  agreement of k-means clusterings of resampled cells, which needs no
+  annotation.
+* New component `marker_characterisation`: `median_nuclear_enrichment`
+  (nucleus over rest-of-cell intensity, descriptive) and
+  `hpa_localisation_agreement`, the share of markers whose enrichment matches
+  the compartment the panel expects. It reads the segmentation step's nucleus
+  mask, so it is NaN for methods without one. Expected compartments are a new
+  panel key, `marker_compartments` (`MARKER:nuclear|cytoplasmic|membrane`),
+  accepted by the dataset scripts and `run_benchmark`; no dataset sets it yet.
 
 ### Known gaps
 

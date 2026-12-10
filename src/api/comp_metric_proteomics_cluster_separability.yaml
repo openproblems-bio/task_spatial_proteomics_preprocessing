@@ -1,0 +1,67 @@
+namespace: metrics_proteomics
+info:
+  type: metric
+  subtype: proteomics_cluster_separability
+  type_info:
+    label: "Proteomics cluster separability"
+    summary: "Whether the cell populations survive preprocessing"
+    description: |
+      Preprocessing should leave the cell populations of a sample distinguishable.
+      These metrics read the normalized cell-by-protein matrix: one asks whether
+      annotated cell types stay separable, the other, which needs no annotation,
+      whether an unsupervised clustering is stable when the cells are resampled.
+
+      Reported over all cells and over the QC-passing subset.
+arguments:
+  - name: "--input"
+    type: file
+    direction: input
+    required: true
+    description: "Input AnnData with a normalized layer and, ideally, QC annotations and obs['cell_type']."
+  - name: "--layer"
+    type: string
+    direction: input
+    required: false
+    default: "normalized"
+    description: "Layer to evaluate. Falls back to counts, then X, when absent."
+  - name: "--cell_type_key"
+    type: string
+    direction: input
+    required: false
+    default: "cell_type"
+    description: "Column of obs with the cell-type annotation. `silhouette_cell_type` is NaN when it is absent."
+  - name: "--n_clusters"
+    type: integer
+    direction: input
+    required: false
+    default: 10
+    description: "Number of k-means clusters for `clustering_stability`."
+  - name: "--n_resamples"
+    type: integer
+    direction: input
+    required: false
+    default: 10
+    description: "Number of subsamples clustered for `clustering_stability`; their pairwise agreement is averaged."
+  - name: "--max_cells"
+    type: integer
+    direction: input
+    required: false
+    default: 5000
+    description: "Subsample cells above this count. Use 0 to disable."
+  - name: "--random_state"
+    type: integer
+    direction: input
+    required: false
+    default: 0
+    description: "Random seed used for subsampling and k-means."
+  - name: "--output"
+    __merge__: /src/api/file_score.yaml
+    type: file
+    direction: output
+    required: true
+    description: "Output AnnData with uns['metric_ids'] and uns['metric_values']."
+
+test_resources:
+  - type: python_script
+    path: /src/testing/test_metrics.py
+  - path: /src/testing/isp_fixtures.py

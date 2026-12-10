@@ -20,7 +20,7 @@ To change anything, edit [`tracker.yaml`](tracker.yaml) in a pull request and ru
 | [Quality control](#quality-control) | `███████░░░░░░░░░░░░░` | 3 | 0 | 6 | 1 |
 | [Normalization](#normalization) | `████████▒░░░░░░░░░░░` | 6 | 1 | 9 | 3 |
 
-Datasets: 9 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 43 wired into the workflow, 7 available in sprotmetrics but not wired ([details](#metrics)).
+Datasets: 9 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 51 wired into the workflow, 0 available in sprotmetrics but not wired ([details](#metrics)).
 
 ## Methods
 
@@ -28,7 +28,7 @@ Datasets: 9 in the benchmark, 11 candidates ([details](#datasets)). Metrics: 43 
 
 | Status | Method | Priority | Source | Owner | Notes |
 |---|---|---|---|---|---|
-| 🚧 In progress | Panel config per dataset | T1 | to write |  | Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size, set in each dataset script (from_lamin.yaml, exemplar_001.py). Missing: TONIC panel, expected compartment per marker |
+| 🚧 In progress | Panel config per dataset | T1 | to write |  | Done: nuclear, replicate DNA, membrane, exclusive pairs, pixel size, set in each dataset script (from_lamin.yaml, exemplar_001.py); marker_compartments key accepted. Missing: TONIC panel, compartments filled in for any dataset |
 | 🚧 In progress | Test resources on LaminDB | T1 | to write: `scripts/create_test_resources/exemplar_001.py` |  | Done: exemplar_001 collection A6TUSDOHUtWUcMgC pinned in _viash.yaml and synced in CI. Missing: component tests still build synthetic fixtures; none reads the synced resources |
 | ⬜ To do | Benchmark launch on Seqera (de.NBI) | T1 | copy from openproblems: `common/helper_functions/lamin_helpers.py (launch)` |  | run_*_seqeracloud.sh still exit 1 and point at S3. Switch to lamin_helpers.launch() with lamin:// inputs; needs the workspace secret LAMIN_BOT_API_KEY from the OpenProblems admins |
 | ⬜ To do | Panel stored with each dataset | T1 | to write |  | Panels and pixel size reach run_benchmark only through state.yaml files written next to the local copy (git-ignored, not in LaminDB). Store them with the dataset so a run elsewhere needs no rerun of the scripts |
@@ -199,10 +199,25 @@ Metric implementations live in [sprotmetrics](https://github.com/theislab/sprotm
 |---|---|---|---|---|---|
 | ✅ Wired | `median_marker_coverage` | image correction | weakly high |  | Median fraction of cells above the coverage threshold |
 
+### cluster_separability
+
+| Status | Metric | Judges | Direction | Needs | What it measures |
+|---|---|---|---|---|---|
+| ✅ Wired | `clustering_stability` | all axes | high |  | Stability of clustering under resampling |
+| ✅ Wired | `silhouette_cell_type` | normalization | high | obs['cell_type'] | Cluster separability of annotated cell types; NaN until a dataset carries cell types into the cell table; no pipeline step produces them |
+
+### marker_characterisation
+
+| Status | Metric | Judges | Direction | Needs | What it measures |
+|---|---|---|---|---|---|
+| ✅ Wired | `hpa_localisation_agreement` | marker characterisation | high | nucleus mask; marker_compartments in the dataset panel | Share of markers whose nuclear enrichment matches their expected compartment (nuclear, cytoplasmic or membrane); NaN until a dataset panel sets marker_compartments; none does yet |
+| ✅ Wired | `median_nuclear_enrichment` | marker characterisation | none | nucleus mask | Nucleus over rest-of-cell intensity per marker; scored against expected compartments by hpa_localisation_agreement; NaN for segmentation methods without a nucleus mask |
+
 ### marker_distribution
 
 | Status | Metric | Judges | Direction | Needs | What it measures |
 |---|---|---|---|---|---|
+| ✅ Wired | `marker_bimodality` | image correction, normalization | high |  | Between-class over within-class variance of the Otsu split per marker |
 | ✅ Wired | `mean_marker_coverage` | image correction | weakly high |  | Mean per-marker detection rate |
 | ✅ Wired | `mean_marker_zero_fraction` | image correction | weakly low |  | Fraction of entries at or below the zero threshold |
 | ✅ Wired | `median_marker_cv` | normalization | ambiguous |  | Median per-marker coefficient of variation |
@@ -238,6 +253,7 @@ Metric implementations live in [sprotmetrics](https://github.com/theislab/sprotm
 | ✅ Wired | `mutually_exclusive_coexpression_ratio` | segmentation, image correction | low | mutually exclusive marker pairs (NaN when unset) | Cells co-positive for incompatible lineage markers, over cells positive for either |
 | ✅ Wired | `replicate_correlation` | segmentation, normalization | high | which markers are replicates | Agreement between nuclear stains repeated across imaging cycles |
 | ✅ Wired | `spillover_ratio` | segmentation | low |  | Intensity in negative cells adjacent to a positive cell vs non-adjacent negative cells |
+| ✅ Wired | `tile_cv` | image correction | low |  | Variation of intensity across spatial tiles |
 
 ### signal_background
 
@@ -249,6 +265,8 @@ Metric implementations live in [sprotmetrics](https://github.com/theislab/sprotm
 | ✅ Wired | `median_rel_sni` | image correction, segmentation | high |  | Area between the sorted per-cell intensity curve and a rank-matched proximal-background curve |
 | ✅ Wired | `median_signal_to_background_ratio` | image correction | high |  | Mean intensity inside masks over mean in the surrounding ring |
 | ✅ Wired | `min_rel_sni` | image correction | high |  | Worst marker's signal integral |
+| ✅ Wired | `nuclear_signal_containment` | segmentation | high |  | Fraction of total nuclear signal falling inside any mask |
+| ✅ Wired | `signal_drop_on_aggregation` | aggregation | low |  | Cells with positive pixels whose aggregated value falls to zero |
 
 ### technical_covariates
 
@@ -263,25 +281,12 @@ Metric implementations live in [sprotmetrics](https://github.com/theislab/sprotm
 | ✅ Wired | `variance_explained_by_covariate_counts` | aggregation | low | obs['area'] | Mean R2 of expression on cell area, counts layer |
 | ✅ Wired | `variance_explained_by_covariate_normalized` | normalization | low | obs['area'] | Mean R2 of expression on cell area, normalized layer |
 
-### sprotmetrics, unwired
-
-| Status | Metric | Judges | Direction | Needs | What it measures |
-|---|---|---|---|---|---|
-| 🚧 In sprotmetrics, not wired | `clustering_stability` | all axes | high |  | Stability of clustering under resampling |
-| 🚧 In sprotmetrics, not wired | `marker_bimodality` | image correction, normalization | high |  | Between-class over within-class variance of the Otsu split per marker |
-| 🚧 In sprotmetrics, not wired | nuclear_enrichment / localisation_agreement | segmentation, aggregation | high | nucleus mask; expected localisation | Nucleus vs rest-of-cell intensity per marker; match to expected localisation; Nucleus mask now available from the segmentation step; not wired yet |
-| 🚧 In sprotmetrics, not wired | `nuclear_signal_containment` | segmentation | high |  | Fraction of total nuclear signal falling inside any mask |
-| 🚧 In sprotmetrics, not wired | `signal_drop_on_aggregation` | aggregation | low |  | Cells with positive pixels whose aggregated value falls to zero |
-| 🚧 In sprotmetrics, not wired | `silhouette_cell_type` | normalization | high | obs['cell_type'] | Cluster separability of annotated cell types |
-| 🚧 In sprotmetrics, not wired | `tile_cv` | image correction | low |  | Variation of intensity across spatial tiles |
-
 ### new component
 
 | Status | Metric | Judges | Direction | Needs | What it measures |
 |---|---|---|---|---|---|
 | ⬜ Candidate | [CellSegmentationEvaluator score](https://pypi.org/project/CellSegmentationEvaluator/) | segmentation | high |  | Reference-free segmentation quality combined by PCA (Chen & Murphy 2023); Candidate for sprotmetrics |
 | ⬜ Candidate | [ESQmodel entropy score](https://doi.org/10.1093/bioinformatics/btad783) | segmentation | high | cell-type prior | Bayesian segmentation quality from expression plus cell-type prior (Lee & Roth 2024); Slow: up to 1–2 h per image |
-| ⬜ Candidate | `hpa_localisation_agreement` | marker characterisation | high | HPA localisation priors (external) | Match between observed subcellular pattern and Human Protein Atlas priors |
 
 ### not adapted
 

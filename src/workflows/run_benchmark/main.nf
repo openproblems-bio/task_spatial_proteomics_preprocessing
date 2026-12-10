@@ -255,7 +255,9 @@ workflow run_wf {
     segmentation_quality,
     segmentation_agreement,
     technical_covariates,
-    signal_background
+    signal_background,
+    cluster_separability,
+    marker_characterisation
   ]
 
   metric_ch = norm_ch
@@ -265,17 +267,37 @@ workflow run_wf {
         id + "/metric_" + comp.config.name
       },
       fromState: { id, state, comp ->
-        // signal_background is the only metric computed from pixels rather
-        // than from the cell table, so it takes the image, the masks and the
-        // QC annotation instead of the normalized matrix.
+        // signal_background and marker_characterisation are computed from
+        // pixels rather than from the cell table, so they take the image and
+        // the masks instead of the normalized matrix. signal_background also
+        // takes the QC table, for its QC variants and as the aggregated values.
         if (comp.config.name == "signal_background") {
-          return [
+          def args = [
             input_image: state.output_image,
             input_labels: state.output_labels,
             input_markers: state.output_markers,
             input_qc: state.output_qc,
             dilation_iterations: state.dilation_iterations
           ]
+          if (state.nuclear_markers) {
+            args.nuclear_markers = state.nuclear_markers
+          }
+          return args
+        }
+
+        // NaN when the segmentation method writes no nucleus mask, and the
+        // agreement metric also when the panel gives no compartments
+        if (comp.config.name == "marker_characterisation") {
+          def args = [
+            input_image: state.output_image,
+            input_labels: state.output_labels,
+            input_nucleus_labels: state.output_nucleus_labels,
+            input_markers: state.output_markers
+          ]
+          if (state.marker_compartments) {
+            args.marker_compartments = state.marker_compartments
+          }
+          return args
         }
 
         // scores the masks against the dataset's own labels; NaN without them

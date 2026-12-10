@@ -1,0 +1,43 @@
+__merge__: /src/api/comp_metric_proteomics_marker_characterisation.yaml
+name: marker_characterisation
+label: Marker characterisation metrics
+summary: Nuclear enrichment of each marker, and its agreement with the expected compartment
+description: "- `median_nuclear_enrichment` - per marker, mean intensity inside the nuclei\n  over mean\
+  \ intensity in the rest of the cells; the median over markers.\n  Above 1 means nuclear, below 1 membrane\
+  \ or cytoplasmic. Descriptive: which\n  is right depends on the protein. The per-marker values go to\n\
+  \  `uns['nuclear_enrichment']`.\n- `hpa_localisation_agreement` - share of the markers with an expected\n\
+  \  compartment (`--marker_compartments`) whose enrichment matches it.\n  Membrane and cytoplasmic are\
+  \ not told apart, since there is no membrane\n  mask; an enrichment between the two thresholds counts\
+  \ as a mismatch, so\n  blurring the compartments is penalised. Higher is better. The id is\n  sprotmetrics'\
+  \ name for the metric: the expected compartments come from the\n  dataset's panel, which may be taken\
+  \ from the Human Protein Atlas.\n\nBoth are NaN when the segmentation method writes no nucleus mask,\
+  \ or when\nevery cell is its own nucleus.\n"
+resources:
+- type: python_script
+  path: script.py
+- path: /src/utils/metric_annotations.py
+engines:
+- type: docker
+  image: openproblems/base_python:1
+  setup:
+  - type: python
+    pypi:
+    - sprotmetrics==0.1.0
+    - anndata>=0.12.0,<0.13
+- type: native
+runners:
+- type: executable
+- type: nextflow
+info:
+  metrics:
+  - name: hpa_localisation_agreement
+    label: Agreement with Human Protein Atlas subcellular priors
+    summary: Match between the observed subcellular pattern and an external atlas.
+    description: Match between the observed subcellular pattern and an external atlas.
+    references: {}
+    links:
+      repository: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing
+      docs: https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing#readme
+    min: 0
+    max: 1
+    maximize: true
