@@ -70,12 +70,18 @@ carried across.
   clip at the 99th percentile across cells (`--percentile`, negatives set to
   0), then min-max scale to [0, 1]; a marker whose percentile equals its
   minimum becomes 0. No log transform, as in IMC and SPACEc workflows.
-  Covered by the shared normalization test. Not yet part of `run_benchmark`.
+  Covered by the shared normalization test.
 * `methods_proteomics_normalization/zscore_normalization` and
   `log_zscore_normalization`: per-marker z-score across cells (population SD;
   a zero-variance marker becomes 0), of the raw intensities and of `log1p(x)`
-  respectively. Covered by the shared normalization test. Not yet part of
-  `run_benchmark`.
+  respectively. Covered by the shared normalization test.
+* `run_benchmark` runs both z-score variants and 99th percentile clip +
+  min-max by default, next to CLR: each adds one chain per dataset that
+  differs from the baseline in the normalization step (20 default chains,
+  up from 17). On a test fixture every metric that reads the normalized layer
+  ran on each method's output without error. The per-cell total-CV metrics
+  are not comparable for the per-marker z-scores: per-cell totals sit near 0
+  and the CV explodes (see the tracker notes).
 
 ### Conformance to the OpenProblems structure
 

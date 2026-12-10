@@ -452,9 +452,9 @@ RUN pip install --upgrade pip && \
   pip install --upgrade --no-cache-dir "numpy"
 
 LABEL org.opencontainers.image.description="Companion container for running component methods_proteomics_segmentation reference_segmentation"
-LABEL org.opencontainers.image.created="2026-12-09T15:39:32Z"
+LABEL org.opencontainers.image.created="2026-12-10T08:11:41Z"
 LABEL org.opencontainers.image.source="https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
-LABEL org.opencontainers.image.revision="b005fb978ac21cb36979bdf4172a3f82d2dda348"
+LABEL org.opencontainers.image.revision="89e19ecd433c8e8e7fe44c45c82b714e1873d8b0"
 LABEL org.opencontainers.image.version="build_main"
 
 VIASHDOCKER

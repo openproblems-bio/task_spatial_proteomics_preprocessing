@@ -3317,7 +3317,10 @@ meta = [
             "no_normalization",
             "total_log1p_normalization",
             "arcsinh_normalization",
-            "clr_normalization"
+            "clr_normalization",
+            "zscore_normalization",
+            "log_zscore_normalization",
+            "clip99_minmax_normalization"
           ],
           "required" : false,
           "direction" : "input",
@@ -3431,7 +3434,7 @@ meta = [
   "info" : {
     "label" : "Spatial proteomics preprocessing benchmark",
     "summary" : "End-to-end benchmark workflow for spatial proteomics preprocessing",
-    "description" : "Runs the preprocessing chain\n\n  SpatialData zarr -> image correction -> segmentation -> protein\n  aggregation -> QC -> normalization -> metrics\n\nonce per method combination, and collects every metric value into a single\nscore file alongside the method and metric configs needed to interpret it.\n\nWhich combinations are run is controlled by the method-selection arguments\nrather than by editing the workflow. `--default_methods` names one method\nper step; a method that is not a default is run only in combination with the\ndefaults, so the run varies one step at a time instead of taking the full\ncross-product. With the shipped defaults that is 15 chains rather than the\n567 a cross-product would give, and each non-baseline chain differs from the\nbaseline in exactly one step, which is what makes a difference in a metric\nattributable.\n\nPer-method parameters are not workflow arguments. They come from the\ncomponent defaults, or from `--method_parameters_yaml`, which can also sweep\none parameter across values.\n"
+    "description" : "Runs the preprocessing chain\n\n  SpatialData zarr -> image correction -> segmentation -> protein\n  aggregation -> QC -> normalization -> metrics\n\nonce per method combination, and collects every metric value into a single\nscore file alongside the method and metric configs needed to interpret it.\n\nWhich combinations are run is controlled by the method-selection arguments\nrather than by editing the workflow. `--default_methods` names one method\nper step; a method that is not a default is run only in combination with the\ndefaults, so the run varies one step at a time instead of taking the full\ncross-product. With the shipped defaults that is 20 chains rather than the\n1764 a cross-product would give, and each non-baseline chain differs from the\nbaseline in exactly one step, which is what makes a difference in a metric\nattributable.\n\nPer-method parameters are not workflow arguments. They come from the\ncomponent defaults, or from `--method_parameters_yaml`, which can also sweep\none parameter across values.\n"
   },
   "status" : "enabled",
   "scope" : {
@@ -3580,6 +3583,24 @@ meta = [
       }
     },
     {
+      "name" : "methods_proteomics_normalization/zscore_normalization",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods_proteomics_normalization/log_zscore_normalization",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
+      "name" : "methods_proteomics_normalization/clip99_minmax_normalization",
+      "repository" : {
+        "type" : "local"
+      }
+    },
+    {
       "name" : "metrics_proteomics/basic",
       "repository" : {
         "type" : "local"
@@ -3678,7 +3699,7 @@ meta = [
     "engine" : "native",
     "output" : "target/nextflow/workflows/run_benchmark",
     "viash_version" : "0.9.7",
-    "git_commit" : "b005fb978ac21cb36979bdf4172a3f82d2dda348",
+    "git_commit" : "89e19ecd433c8e8e7fe44c45c82b714e1873d8b0",
     "git_remote" : "https://github.com/openproblems-bio/task_spatial_proteomics_preprocessing"
   },
   "package_config" : {
@@ -3781,6 +3802,9 @@ include { no_normalization } from "${meta.resources_dir}/../../../nextflow/metho
 include { total_log1p_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/total_log1p_normalization/main.nf"
 include { arcsinh_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/arcsinh_normalization/main.nf"
 include { clr_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/clr_normalization/main.nf"
+include { zscore_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/zscore_normalization/main.nf"
+include { log_zscore_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/log_zscore_normalization/main.nf"
+include { clip99_minmax_normalization } from "${meta.resources_dir}/../../../nextflow/methods_proteomics_normalization/clip99_minmax_normalization/main.nf"
 include { basic } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/basic/main.nf"
 include { marker_distribution } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/marker_distribution/main.nf"
 include { normalization_diagnostics } from "${meta.resources_dir}/../../../nextflow/metrics_proteomics/normalization_diagnostics/main.nf"
@@ -4015,7 +4039,10 @@ workflow run_wf {
     no_normalization,
     total_log1p_normalization,
     arcsinh_normalization,
-    clr_normalization
+    clr_normalization,
+    zscore_normalization,
+    log_zscore_normalization,
+    clip99_minmax_normalization
   ]
 
   norm_ch = qc_ch

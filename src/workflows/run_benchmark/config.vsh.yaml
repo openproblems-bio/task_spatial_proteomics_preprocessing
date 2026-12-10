@@ -17,8 +17,8 @@ info:
     rather than by editing the workflow. `--default_methods` names one method
     per step; a method that is not a default is run only in combination with the
     defaults, so the run varies one step at a time instead of taking the full
-    cross-product. With the shipped defaults that is 15 chains rather than the
-    567 a cross-product would give, and each non-baseline chain differs from the
+    cross-product. With the shipped defaults that is 20 chains rather than the
+    1764 a cross-product would give, and each non-baseline chain differs from the
     baseline in exactly one step, which is what makes a difference in a metric
     attributable.
 
@@ -120,7 +120,7 @@ argument_groups:
       - name: "--normalization_methods"
         type: string
         multiple: true
-        default: [no_normalization, total_log1p_normalization, arcsinh_normalization, clr_normalization]
+        default: [no_normalization, total_log1p_normalization, arcsinh_normalization, clr_normalization, zscore_normalization, log_zscore_normalization, clip99_minmax_normalization]
 
   - name: Segmentation inputs
     description: |
@@ -257,6 +257,9 @@ dependencies:
   - name: methods_proteomics_normalization/total_log1p_normalization
   - name: methods_proteomics_normalization/arcsinh_normalization
   - name: methods_proteomics_normalization/clr_normalization
+  - name: methods_proteomics_normalization/zscore_normalization
+  - name: methods_proteomics_normalization/log_zscore_normalization
+  - name: methods_proteomics_normalization/clip99_minmax_normalization
   - name: metrics_proteomics/basic
   - name: metrics_proteomics/marker_distribution
   - name: metrics_proteomics/normalization_diagnostics
