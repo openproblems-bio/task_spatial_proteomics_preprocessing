@@ -83,6 +83,56 @@ carried across.
   are not comparable for the per-marker z-scores: per-cell totals sit near 0
   and the CV explodes (see the tracker notes).
 
+### Nimbus aggregation
+
+* New `nimbus_aggregation` method in `methods_protein_aggregation`, wrapping
+  [Nimbus-Inference](https://github.com/angelolab/Nimbus-Inference) `0.0.5`
+  (Rumberger et al., Nature Methods 2025). It writes the per-cell mean Nimbus
+  marker-positivity confidence in [0, 1] to `X` and `layers['counts']`, not an
+  intensity. Downstream QC and normalization run on it unchanged: `min_total`
+  defaults to 0 and the adaptive QC is quantile-based.
+* Inference is Nimbus's own `predict_fovs`, fed through an in-memory stand-in
+  for its file-based `MultiplexDataset`. The per-channel normalization factor
+  (0.999 quantile of positive pixels) is computed the same way as
+  `prepare_normalization_dict`, and is recorded in
+  `var['nimbus_normalization_factor']`. Test-time augmentation is on, as in the
+  Nimbus prediction notebook.
+* The image is resized so that its pixel size matches the one Nimbus was
+  trained at, rather than assuming every dataset is a 20x acquisition and
+  halving it. The factor is `--pixel_size_um` / `--model_pixel_size`. The
+  default of 0.8 um/px is our estimate: Nimbus's training data were "20x"
+  CODEX (0.377 um/px), MIBI-TOF (about 0.39) and Vectra (about 0.50) images,
+  resized to a quarter of their pixels. The per-platform values are the
+  platforms' standard ones; they could not be checked against the paper's
+  Supplementary Table 1. Without `--pixel_size_um`, `--magnification` is used,
+  else the 20x default with a warning. `uns['aggregation']` records the factor
+  and where it came from. For the MACSima datasets (0.17 um/px) the factor is
+  0.21 instead of 0.5; at exemplar-001's 0.65 um/px it would be 0.81.
+* The aggregation API (`comp_method_protein_aggregation_arrays.yaml`) gains an
+  optional `--pixel_size_um`, which the intensity methods ignore.
+  `run_benchmark` passes it from the dataset's state.yaml, as it already does
+  for segmentation.
+* Inputs that Nimbus predicts in a single pass (up to 1024 px after resizing)
+  are reflect-padded to a multiple of 16 and the prediction cropped back. The
+  V1 U-Net returns only the largest multiple of 16 that fits. Upstream, that
+  makes `predict_fovs` fail when no resize happens, and when one does, it
+  stretches the short map back over the image, so predictions land off their
+  cells with no error. On the test fixture at 0.65 um/px, positive cells fell
+  from 0.72 to as low as 0.39. Inputs already a multiple of 16 are unchanged.
+* The checkpoint is pinned to `V1.pt` at Hugging Face revision `3affc9e`. The
+  Docker image downloads it at build time, so runs need no network. The package
+  default `checkpoint="latest"` would re-resolve against the Hub on every run.
+* The component is in `--aggregation_methods` by default, so the default run
+  has 21 chains (the cross-product would be 2352). It carries the `gpu` label
+  and falls back to CPU when no GPU is available.
+* `test_aggregation.py` dispatches on `uns['aggregation']['statistic']` and
+  fails on unknown statistics. For Nimbus it checks that scores lie in [0, 1]
+  and, on a new 192×192 positivity fixture
+  (`isp_fixtures.make_positivity_fixture`), that every positive cell scores
+  above 0.5 and every negative cell below 0.5 for two complementary markers.
+  It also covers each source of the resize factor and their precedence, and
+  two input sizes that are not multiples of 16.
+
 ### Conformance to the OpenProblems structure
 
 * `src/api/file_score.yaml` describes what a metric component actually writes:

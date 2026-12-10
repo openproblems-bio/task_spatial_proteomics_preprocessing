@@ -109,8 +109,8 @@ than guessing for an unknown panel.
 One invocation runs many method chains, not one. `--default_methods` names the
 baseline — one method per step — and a method that is not a default is only ever
 combined with the defaults, so each non-baseline chain differs from the baseline
-in exactly one step. With the shipped defaults that is 20 chains rather than the
-1764 a cross-product would give, and it is what makes a difference in a metric
+in exactly one step. With the shipped defaults that is 21 chains rather than the
+2352 a cross-product would give, and it is what makes a difference in a metric
 attributable to a single choice. Per-method parameters come from the component
 defaults or from a YAML of parameter sets and sweeps.
 
@@ -135,7 +135,7 @@ how to select methods and sweep parameters, and how to run the tests.
 |---|---|
 | `methods_image_correction` | background and illumination correction |
 | `methods_proteomics_segmentation` | cell label masks |
-| `methods_protein_aggregation` | pixel intensities to a cell-by-protein matrix |
+| `methods_protein_aggregation` | pixel intensities to a cell-by-protein matrix (or, for Nimbus, per-cell marker-positivity scores) |
 | `methods_proteomics_qc` | per-cell QC annotation |
 | `methods_proteomics_normalization` | intensity normalization |
 | `metrics_proteomics` | preprocessing quality metrics |

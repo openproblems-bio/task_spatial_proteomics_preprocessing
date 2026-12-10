@@ -491,10 +491,12 @@ methods:
 - id: nimbus-marker-positivity
   stage: aggregation
   name: Nimbus marker positivity
-  status: todo
+  status: done
   priority: T2
-  source: new
-  detail: Pretrained positivity classifier; alternative output
+  source: repo
+  from: methods_protein_aggregation/nimbus_aggregation
+  detail: Pretrained positivity classifier; X holds per-cell confidence in [0, 1], not intensity
+  link: https://doi.org/10.1038/s41592-025-02826-9
   owner: null
 - id: pixie
   stage: aggregation

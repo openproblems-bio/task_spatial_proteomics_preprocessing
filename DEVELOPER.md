@@ -173,9 +173,13 @@ component in a namespace is covered by one file:
 | `metrics_proteomics/signal_background` (pixel-based) | `test_signal_background.py` |
 
 The tests build their own inputs with `src/testing/isp_fixtures.py` — a 64x64,
-3-channel synthetic image, a matching label mask, and small AnnData objects.
-Nothing is downloaded, so the whole suite runs in well under a minute and needs
-no access to the MCMICRO dataset.
+4-channel synthetic image, a matching label mask, and small AnnData objects.
+No test data is downloaded, so the whole suite runs in well under a minute and
+needs no access to the MCMICRO dataset. Pretrained model weights are the
+exception: the Docker images bake them in at build time, but under
+`--engine native` `nimbus_aggregation` fetches its pinned checkpoint from the
+Hugging Face Hub on first use, and the StarDist and Cellpose components fetch
+theirs from their own hosts.
 
 With Docker:
 
@@ -236,8 +240,8 @@ and stored by a script in `scripts/create_resources/`; see
 One invocation runs many chains, not one. `--default_methods` names the
 baseline - one method per step - and a method that is not a default is only
 ever combined with the defaults, so each non-baseline chain differs from the
-baseline in exactly one step. With the shipped defaults that is 15 chains
-rather than the 567 a cross-product would give, and it is what makes a
+baseline in exactly one step. With the shipped defaults that is 21 chains
+rather than the 2352 a cross-product would give, and it is what makes a
 difference in a metric attributable to a single choice.
 
 To restrict a run, pass the step's list:
