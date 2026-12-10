@@ -1,0 +1,67 @@
+__merge__: /src/api/comp_method_image_correction.yaml
+
+name: tophat_image_correction
+label: "White top-hat background correction"
+summary: "Per-channel morphological white top-hat that removes background wider than a cell"
+description: |
+  Background correction by a morphological white top-hat, the classical
+  "rolling ball" style baseline for fluorescence images.
+
+  For each channel the image is opened with a disk (erosion, then dilation),
+  which removes every structure the disk does not fit into, and the opening is
+  subtracted from the image. What remains is everything narrower than the
+  disk; a smooth background (autofluorescence, unbound reporter, uneven
+  illumination) is flattened to zero. Unlike a percentile subtraction the
+  estimate is local, and unlike a Gaussian flat-field it follows the lower
+  envelope of the signal, so it never produces negative values.
+
+  The disk radius is given in micrometers and converted to pixels with the
+  store's `micrometers_per_unit`, so one setting means the same physical size
+  on every dataset. The right radius still depends on the tissue: it has to be
+  larger than a cell and smaller than the background structure. In densely
+  packed tissue, where positive cells form areas wider than the disk, part of
+  the real signal is removed as background. Sweep `tophat_radius_um` to see
+  this per dataset. All channels get the same radius.
+
+  `background_percentile` of the shared contract is not used: a top-hat
+  already removes any constant offset.
+
+arguments:
+  - name: --tophat_radius_um
+    type: double
+    direction: input
+    required: false
+    default: 10.0
+    description: |
+      Radius of the disk in micrometers. Used when the store states its
+      physical scale (`micrometers_per_unit`).
+  - name: --tophat_radius_px
+    type: integer
+    direction: input
+    required: false
+    default: 20
+    description: |
+      Radius of the disk in pixels. Used only when the store does not state
+      its physical scale; the metadata then records that pixels were used.
+
+resources:
+  - type: python_script
+    path: script.py
+  - path: /src/utils/spatialdata_io.py
+
+engines:
+  - type: docker
+    image: openproblems/base_python:1
+    __merge__: /src/base/setup_spatialdata_partial.yaml
+    setup:
+      - type: python
+        pypi:
+          - "numpy"
+          - "pandas"
+          - "xarray"
+          - "scikit-image"
+  - type: native
+
+runners:
+  - type: executable
+  - type: nextflow
