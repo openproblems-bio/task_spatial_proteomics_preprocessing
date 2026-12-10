@@ -66,6 +66,14 @@ carried across.
   log-ratio, `log1p(x / exp(mean(log1p(x))))`, as in Seurat's CLR for
   antibody-derived tags. Part of `run_benchmark`'s default
   `--normalization_methods`, and covered by the shared normalization test.
+* arcsinh cofactor variants: `scripts/run_benchmark/parameter_sets/arcsinh_cofactors.yaml`
+  sweeps `arcsinh_normalization`'s cofactor over 1 (the IMC ion-count
+  convention) and 150 (the flow-cytometry fluorescence convention; for imaging
+  fluorescence the right value depends on the acquisition's intensity scale)
+  through `--method_parameters_yaml`, next to the default 5 in the baseline
+  chain. No new component; the default run is unchanged. The shared
+  normalization test runs the arcsinh component at cofactors 1 and 150; the
+  sweep itself has not been run through the workflow.
 * `methods_proteomics_normalization/clip99_minmax_normalization`: per marker,
   clip at the 99th percentile across cells (`--percentile`, negatives set to
   0), then min-max scale to [0, 1]; a marker whose percentile equals its
